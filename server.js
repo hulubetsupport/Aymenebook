@@ -7,8 +7,8 @@ const {
 } = process.env;
 if (!BOT_TOKEN || !ADMIN_ID || !DATABASE_URL || !PUBLIC_URL) throw new Error('Set BOT_TOKEN, ADMIN_ID, DATABASE_URL');
 
-// Payment accounts: only the ones you set in env are shown
-const METHODS = [['telebirr','Telebirr'],['cbe','CBE'],['ebirr','E-Birr'],['cbebirr','CBE Birr'],['mpesa','M-Pesa']]
+// Only Telebirr and CBE payment accounts (from env: ACC_TELEBIRR, ACC_CBE)
+const METHODS = [['telebirr', 'Telebirr'], ['cbe', 'CBE']]
   .map(([id, name]) => ({ id, name, account: process.env['ACC_' + id.toUpperCase()] }))
   .filter(m => m.account);
 
@@ -61,19 +61,68 @@ function getUser(initData = '') {
   }
 }
 
-// ---- YOUR VERIFY SERVER: change field names here if yours differ ----
-async function verify({ txid, method, amount, user }) {
-  const r = await fetch(VERIFY_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + VERIFY_TOKEN },
-    body: JSON.stringify({ transaction_id: txid, provider: method, amount,
-      username: user.username || String(user.id), claimed_by: String(user.id) }),
-    signal: AbortSignal.timeout(15000)
+// ---- Parse FT, Telebirr Ref, CBE v2 link (case-sensitive!), or full SMS ----
+function parseClientTx(raw = '') {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  const ft = s.match(/\b(FT[A-Z0-9]{8,15})\b/i);
+  if (ft) return { key: ft[1].toUpperCase(), ref: ft[1].toUpperCase(), isSms: false };
+  const v2 = s.match(/\b(v2-[A-Za-z0-9_-]{6,})/i);
+  if (v2) {
+    const code = 'v2-' + v2[1].replace(/^v2-/i, '');
+    return { key: code, ref: code, isSms: false };
+  }
+  const rc = s.match(/receipt\/([A-Z0-9]{8,14})\b/i);
+  if (rc) return { key: rc[1].toUpperCase(), ref: rc[1].toUpperCase(), isSms: false };
+  if (/^[A-Za-z0-9]{6,30}$/.test(s)) return { key: s.toUpperCase(), ref: s.toUpperCase(), isSms: false };
+  if (s.length > 25) {
+    const tb = s.match(/(?:የግብይት|የሂሳብ\s*እንቅስቃሴ)\s*ቁጥርዎ\s*([A-Z0-9]{8,14})/i)
+      || s.match(/transaction\s*(?:number|no|id)\s*(?:is)?[\s:]*([A-Z0-9]{8,14})\b/i);
+    const key = tb ? tb[1].toUpperCase() : crypto.createHash('sha1').update(s).digest('hex').slice(0, 16).toUpperCase();
+    return { key, sms: s, isSms: true };
+  }
+  return null;
+}
+
+// ---- Connected to YOUR Verify Server (GET /api/verify + x-verify-token) ----
+async function verify({ parsedTx, method, amount, user, txnId }) {
+  const url = new URL(VERIFY_URL);
+  if (parsedTx.isSms) url.searchParams.set('sms', parsedTx.sms);
+  else url.searchParams.set('ref', parsedTx.ref);
+
+  const label = user.username || [user.first_name, user.last_name].filter(Boolean).join(' ') || String(user.id);
+  url.searchParams.set('amount', String(amount));
+  url.searchParams.set('bank', method); // 'cbe' or 'telebirr'
+  url.searchParams.set('username', label);
+  url.searchParams.set('claimed_by', label);
+  if (txnId) url.searchParams.set('txn_id', txnId);
+  url.searchParams.set('wait', '5');
+
+  const r = await fetch(url.toString(), {
+    method: 'GET',
+    headers: { 'x-verify-token': VERIFY_TOKEN },
+    signal: AbortSignal.timeout(18000)
   });
   const j = await r.json().catch(() => ({}));
-  const ok = r.ok && (j.success === true || j.verified === true);
-  const paid = Number(j.amount ?? j.data?.amount);
-  return ok && paid >= amount ? paid : 0;
+  if (!r.ok) {
+    console.error('verify server HTTP', r.status, j);
+    return { ok: false, reason: r.status === 401 ? 'err' : 'notfound' };
+  }
+  if (j.status === 'Verified') {
+    const paid = Number(j.amount);
+    if (paid >= amount) {
+      return {
+        ok: true,
+        paid,
+        refNo: String(j.ref_no || parsedTx.key).toUpperCase(),
+        payer: j.from_to || ''
+      };
+    }
+    return { ok: false, reason: 'notfound' };
+  }
+  if (j.status === 'AlreadyUsed') return { ok: false, reason: 'used' };
+  if (j.status === 'Invalid_Transaction_Type') return { ok: false, reason: 'invalid' };
+  return { ok: false, reason: 'notfound' };
 }
 
 const isAdmin = u => String(u.id) === ADMIN_ID;
@@ -94,13 +143,12 @@ function classify(title) {
 }
 const ADD_HELP = '📎 ዋጋ (ለምሳሌ 100)፣ cover ፎቶ እና PDF በአንድ ላይ forward ያድርጉ። አንድ ጊዜ አንድ መጽሐፍ።\nየጎደለውን ለማየት /status';
 
-// ---- Store & Admin Analytics Helper ----
+// ---- Store & Admin Analytics ----
 function computeAnalytics() {
   db.wallets ||= {};
   db.deposits ||= [];
   db.likes ||= {};
 
-  // Per-book sold counts & revenue from orders
   const soldByBook = new Map();
   const revByBook = new Map();
   let totalRevenue = 0;
@@ -111,7 +159,6 @@ function computeAnalytics() {
     revByBook.set(o.bookId, (revByBook.get(o.bookId) || 0) + p);
   }
 
-  // Unique customers across orders, deposits, wallets, and likes
   const customerIds = new Set();
   for (const o of db.orders) if (o.uid != null) customerIds.add(String(o.uid));
   for (const d of db.deposits) if (d.uid != null) customerIds.add(String(d.uid));
@@ -143,8 +190,7 @@ function computeAnalytics() {
     .map(b => b.id);
 
   return {
-    soldByBook,
-    revByBook,
+    soldByBook, revByBook,
     totalSold: db.orders.length,
     totalRevenue,
     customers: customerIds.size,
@@ -191,20 +237,14 @@ async function api(path, data, user) {
     };
   }
 
-  // Toggle Like / Unlike on a book
   if (path === '/api/like') {
     const b = db.books.find(x => x.id === data.bookId && (!x.hidden || owns(uid, x.id)));
     if (!b) return { error: 'invalid' };
     const list = Array.isArray(db.likes[b.id]) ? db.likes[b.id] : [];
     const idx = list.findIndex(x => String(x) === String(uid));
     let liked = false;
-    if (idx >= 0) {
-      list.splice(idx, 1);
-      liked = false;
-    } else {
-      list.push(uid);
-      liked = true;
-    }
+    if (idx >= 0) { list.splice(idx, 1); liked = false; }
+    else { list.push(uid); liked = true; }
     db.likes[b.id] = list;
     await save();
     return { ok: true, liked, likesCount: list.length };
@@ -224,23 +264,12 @@ async function api(path, data, user) {
         depositsTotal: db.deposits.reduce((n, d) => n + (Number(d.price) || 0), 0),
         topSelling: db.books
           .filter(b => !b.hidden && (a.soldByBook.get(b.id) || 0) > 0)
-          .map(b => ({
-            id: b.id, title: b.title,
-            soldCount: a.soldByBook.get(b.id) || 0,
-            revenue: a.revByBook.get(b.id) || 0,
-            likesCount: (db.likes[b.id] || []).length
-          }))
-          .sort((x, y) => y.soldCount - x.soldCount)
-          .slice(0, 15),
+          .map(b => ({ id: b.id, title: b.title, soldCount: a.soldByBook.get(b.id) || 0, revenue: a.revByBook.get(b.id) || 0, likesCount: (db.likes[b.id] || []).length }))
+          .sort((x, y) => y.soldCount - x.soldCount).slice(0, 15),
         mostLiked: db.books
           .filter(b => !b.hidden && (db.likes[b.id] || []).length > 0)
-          .map(b => ({
-            id: b.id, title: b.title,
-            likesCount: (db.likes[b.id] || []).length,
-            soldCount: a.soldByBook.get(b.id) || 0
-          }))
-          .sort((x, y) => y.likesCount - x.likesCount)
-          .slice(0, 15)
+          .map(b => ({ id: b.id, title: b.title, likesCount: (db.likes[b.id] || []).length, soldCount: a.soldByBook.get(b.id) || 0 }))
+          .sort((x, y) => y.likesCount - x.likesCount).slice(0, 15)
       };
     }
     if (path === '/api/admin/add') {
@@ -253,7 +282,7 @@ async function api(path, data, user) {
     if (path === '/api/admin/delete') b.hidden = true;
     else if (path === '/api/admin/edit') {
       const title = String(data.title || '').trim(), price = Number(data.price);
-      if (!title || data.price === '' || !(price >= 0) || !['am','en'].includes(data.lang)) return { error: 'invalid' };
+      if (!title || data.price === '' || !(price >= 0) || !['am', 'en'].includes(data.lang)) return { error: 'invalid' };
       Object.assign(b, { title, price, lang: data.lang, author: String(data.author || '').trim() });
     } else return { error: 'invalid' };
     await save();
@@ -267,26 +296,35 @@ async function api(path, data, user) {
     return { ok: true };
   }
 
-  const txid = String(data.txid || '').trim().toUpperCase();
-  const validTx = METHODS.some(m => m.id === data.method) && /^[A-Z0-9]{6,30}$/.test(txid);
-  const used = () => busy.has(txid) || [...db.orders, ...db.deposits].some(o => o.txid === txid);
-  const order = method => ({ uid, user: user.username || '', bookId: book.id, txid: method === 'wallet' ? '' : txid,
-    method, price: book.price, at: Date.now() });
+  const parsedTx = parseClientTx(data.txid);
+  const validMethod = METHODS.some(m => m.id === data.method);
+  const isTxUsed = (txKey) => busy.has(txKey) || [...db.orders, ...db.deposits].some(o => o.txid && String(o.txid).toUpperCase() === String(txKey).toUpperCase());
+
+  const order = (method, refNo) => ({
+    uid, user: user.username || '', bookId: book.id,
+    txid: method === 'wallet' ? '' : refNo,
+    method, price: book.price, at: Date.now()
+  });
 
   if (path === '/api/fund') {
     const amount = Number(data.amount);
-    if (!validTx || !(amount >= 10)) return { error: 'invalid' };
-    if (used()) return { error: 'used' };
-    busy.add(txid);
+    if (!validMethod || !parsedTx || !(amount >= 10)) return { error: 'invalid' };
+    if (isTxUsed(parsedTx.key)) return { error: 'used' };
+    busy.add(parsedTx.key);
     try {
-      const paid = await verify({ txid, method: data.method, amount, user });
-      if (!paid) return { error: 'notfound' };
-      const dep = { uid, user: user.username || '', txid, method: data.method, price: paid, at: Date.now() };
-      db.deposits.push(dep); db.wallets[uid] = (db.wallets[uid] || 0) + paid;
+      const res = await verify({
+        parsedTx, method: data.method, amount, user,
+        txnId: `DEP-${uid}-${Date.now().toString(36).toUpperCase()}`
+      });
+      if (!res.ok) return { error: res.reason };
+      if (isTxUsed(res.refNo)) return { error: 'used' };
+
+      const dep = { uid, user: user.username || '', txid: res.refNo, method: data.method, price: res.paid, at: Date.now() };
+      db.deposits.push(dep); db.wallets[uid] = (db.wallets[uid] || 0) + res.paid;
       try { await save(); }
-      catch (e) { db.deposits.splice(db.deposits.indexOf(dep), 1); db.wallets[uid] -= paid; throw e; }
-      return { ok: true };
-    } finally { busy.delete(txid); }
+      catch (e) { db.deposits.splice(db.deposits.indexOf(dep), 1); db.wallets[uid] -= res.paid; throw e; }
+      return { ok: true, balance: db.wallets[uid] };
+    } finally { busy.delete(parsedTx.key); }
   }
 
   if (path === '/api/buy') {
@@ -294,19 +332,25 @@ async function api(path, data, user) {
     if (!owns(uid, book.id)) {
       if (data.method === 'wallet') {
         if ((db.wallets[uid] || 0) < book.price) return { error: 'low' };
-        const o = order('wallet');
+        const o = order('wallet', '');
         db.wallets[uid] -= book.price; db.orders.push(o);
         try { await save(); }
         catch (e) { db.orders.splice(db.orders.indexOf(o), 1); db.wallets[uid] += book.price; throw e; }
       } else {
-        if (!validTx) return { error: 'invalid' };
-        if (used()) return { error: 'used' };
-        busy.add(txid);
+        if (!validMethod || !parsedTx) return { error: 'invalid' };
+        if (isTxUsed(parsedTx.key)) return { error: 'used' };
+        busy.add(parsedTx.key);
         try {
-          if (!await verify({ txid, method: data.method, amount: book.price, user })) return { error: 'notfound' };
-          db.orders.push(order(data.method));
-          await save().catch(() => tg('sendMessage', { chat_id: ADMIN_ID, text: `⚠️ Order not saved: ${uid} book ${book.id} ${txid}` }));
-        } finally { busy.delete(txid); }
+          const res = await verify({
+            parsedTx, method: data.method, amount: book.price, user,
+            txnId: `BOOK-${book.id}-${uid}-${Date.now().toString(36).toUpperCase()}`
+          });
+          if (!res.ok) return { error: res.reason };
+          if (isTxUsed(res.refNo)) return { error: 'used' };
+
+          db.orders.push(order(data.method, res.refNo));
+          await save().catch(() => tg('sendMessage', { chat_id: ADMIN_ID, text: `⚠️ Order not saved: ${uid} book ${book.id} ${res.refNo}` }));
+        } finally { busy.delete(parsedTx.key); }
       }
     }
     await sendBook(uid, book).catch(e => console.error(e.message));
@@ -338,7 +382,6 @@ async function onMessage(m) {
     }
     if (m.text === '/add') { db.draft = {}; await save(); return reply(ADD_HELP); }
     const image = m.photo?.at(-1) || (doc?.mime_type?.startsWith('image/') ? doc : null);
-    // change the cover of an old book: reply with a photo to its "Added #..." message
     const oldId = m.reply_to_message?.text?.match(/#(\d+)/)?.[1];
     if (image && oldId) {
       const b = db.books.find(x => x.id === +oldId);
@@ -356,7 +399,7 @@ async function onMessage(m) {
         d.fileId = doc.file_id;
         d.title = doc.file_name.replace(/\.pdf$/i, '').replace(/_+/g, ' ').trim();
       }
-      if (d.price === undefined || !d.cover || !d.fileId) return save(); // wait for the rest
+      if (d.price === undefined || !d.cover || !d.fileId) return save();
       db.draft = {};
       const book = { id: db.next++, title: d.title, author: '', price: d.price, cover: d.cover, fileId: d.fileId,
         lang: /[\u1200-\u139F]/.test(d.title) ? 'am' : 'en', createdAt: Date.now() };
