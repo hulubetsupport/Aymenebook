@@ -11,7 +11,8 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0f1a17;--card:#182622;--ink:#e8f0ed;--mute:#93a6a0;--green:#2a9d7a}}
 *{box-sizing:inherit;margin:0}
 body{font:15px/1.5 'Noto Sans Ethiopic',sans-serif;background:var(--bg);color:var(--ink);padding:16px 14px calc(24px + env(safe-area-inset-bottom))}
-h1,h2,.cover b{font-family:'Noto Serif Ethiopic',serif}
+h1,h2,img.cover{display:block;width:100%;height:auto;object-fit:cover;padding:0}
+.cover b{font-family:'Noto Serif Ethiopic',serif}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 h1{font-size:21px}
 button,input{font:inherit;color:inherit;border:1px solid #8884;border-radius:8px;background:var(--card);padding:9px 12px}
@@ -83,7 +84,8 @@ function draw() {
   const list = books.filter(b => !(managing && b.hidden) && (tab==='all' || (tab==='mine' ? b.owned : b.lang===tab)) && (b.title+' '+b.author).toLowerCase().includes(q));
   $('grid').innerHTML = state ? `<p class="empty">${t(state)}</p>` : list.map(b=>`
     <button class="book" data-book="${b.id}">
-      <div class="cover" style="background:${color(b.id)}"><b>${esc(b.title)}</b><span>${esc(b.author||'')}</span></div>
+      ${b.cover ? `<img class="cover" src="/cover/${b.id}?v=${encodeURIComponent(b.cover)}" alt="${esc(b.title)}" loading="lazy"><div>${esc(b.title)}</div>`
+        : `<div class="cover" style="background:${color(b.id)}"><b>${esc(b.title)}</b><span>${esc(b.author||'')}</span></div>`}
       <div class="price">${b.owned?'✓ '+t('mine'):price(b)}</div>
     </button>`).join('') || `<p class="empty">${t('empty')}</p>`;
 }
