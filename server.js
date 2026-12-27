@@ -1,11 +1,11 @@
-// Aymen Book Store — Node 18+, no npm packages
-const http = require('http'), fs = require('fs'), crypto = require('crypto');
+// Aymen Book Store — Node 18+, needs the 'pg' package
+const http = require('http'), fs = require('fs'), crypto = require('crypto'), { Pool } = require('pg');
 const {
-  BOT_TOKEN, ADMIN_ID, DB_CHAT_ID, VERIFY_TOKEN = '',
+  BOT_TOKEN, ADMIN_ID, DATABASE_URL, VERIFY_TOKEN = '',
   VERIFY_URL = 'https://verifiy-server.app.aletcloud.com/api/verify',
   PUBLIC_URL = process.env.RENDER_EXTERNAL_URL, PORT = 3000
 } = process.env;
-if (!BOT_TOKEN || !ADMIN_ID || !DB_CHAT_ID || !PUBLIC_URL) throw new Error('Set BOT_TOKEN, ADMIN_ID, DB_CHAT_ID, PUBLIC_URL');
+if (!BOT_TOKEN || !ADMIN_ID || !DATABASE_URL || !PUBLIC_URL) throw new Error('Set BOT_TOKEN, ADMIN_ID, DATABASE_URL');
 
 // Payment accounts: only the ones you set in env are shown
 const METHODS = [['telebirr','Telebirr'],['cbe','CBE'],['ebirr','E-Birr'],['cbebirr','CBE Birr'],['mpesa','M-Pesa']]
@@ -13,7 +13,7 @@ const METHODS = [['telebirr','Telebirr'],['cbe','CBE'],['ebirr','E-Birr'],['cbeb
   .filter(m => m.account);
 
 const SECRET = crypto.createHash('sha256').update(BOT_TOKEN).digest('hex');
-let db = { books: [], orders: [], msgId: null, next: 1 };
+let db = { books: [], orders: [], next: 1 };
 
 async function tg(method, body) {
   const form = body instanceof FormData;
@@ -27,34 +27,18 @@ async function tg(method, body) {
   return j.result;
 }
 
-// ---- database = one pinned JSON file in your private channel ----
+// ---- database: PostgreSQL ----
+const pool = new Pool({ connectionString: DATABASE_URL });
+pool.on('error', e => console.error(e.message));
 async function load() {
-  const chat = await tg('getChat', { chat_id: DB_CHAT_ID });
-  const doc = chat.pinned_message?.document;
-  if (!doc) return;
-  if (doc.file_name !== 'db.json') throw new Error('Pinned file is not db.json');
-  const f = await tg('getFile', { file_id: doc.file_id });
-  db = await (await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${f.file_path}`)).json();
-  db.msgId = chat.pinned_message.message_id;
+  await pool.query('CREATE TABLE IF NOT EXISTS store (id int PRIMARY KEY, data jsonb NOT NULL)');
+  const { rows } = await pool.query('SELECT data FROM store WHERE id = 1');
+  if (rows[0]) db = rows[0].data;
 }
 let queue = Promise.resolve();
 function save() {
-  const job = queue.then(async () => {
-    const fd = new FormData();
-    fd.append('chat_id', DB_CHAT_ID);
-    const file = new Blob([JSON.stringify(db)], { type: 'application/json' });
-    if (db.msgId) {
-      fd.append('message_id', db.msgId);
-      fd.append('media', JSON.stringify({ type: 'document', media: 'attach://f' }));
-      fd.append('f', file, 'db.json');
-      await tg('editMessageMedia', fd);
-    } else {
-      fd.append('document', file, 'db.json');
-      const m = await tg('sendDocument', fd);
-      db.msgId = m.message_id;
-      await tg('pinChatMessage', { chat_id: DB_CHAT_ID, message_id: m.message_id });
-    }
-  });
+  const job = queue.then(() => pool.query(
+    'INSERT INTO store (id, data) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET data = $1', [JSON.stringify(db)]));
   queue = job.catch(e => console.error(e.message));
   return job;
 }
