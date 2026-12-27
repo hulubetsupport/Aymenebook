@@ -66,7 +66,7 @@ async function verify({ txid, method, amount, user }) {
   const j = await r.json();
   const ok = r.ok && (j.success === true || j.verified === true);
   const paid = Number(j.amount ?? j.data?.amount);
-  return ok && paid >= amount;   // no amount in the reply = not accepted
+  return ok && paid >= amount ? paid : 0;   // no amount in the reply = not accepted
 }
 
 const isAdmin = u => String(u.id) === ADMIN_ID;
@@ -74,16 +74,28 @@ const sendBook = (chat_id, b) =>
   tg('sendDocument', { chat_id, document: b.fileId, caption: b.title, protect_content: true });
 const owns = (uid, id) => db.orders.some(o => o.uid === uid && o.bookId === id);
 const busy = new Set();
+// auto price (ETB) by type: edit here
+const PRICES = { textbook: 100, module: 70, worksheet: 40, exercise: 40, exam: 40, other: 60 };
+function classify(title) {
+  const t = title.replace(/_/g, ' ');
+  const g = t.match(/(?:grade|g)[\s#.-]*(1[0-2]|[1-9])(\s*-\s*(1[0-2]|9))?(?!\d)/i);
+  const type = [['exam', /exam|test|quiz/i], ['exercise', /exercise/i], ['worksheet', /work\s*shee|sheet/i],
+    ['module', /module/i], ['textbook', /stb|student|text\s*book|book/i], ['worksheet', /unit/i]]
+    .find(([, re]) => re.test(t))?.[0] || 'other';
+  return { type, grade: g ? g[1] + (g[3] ? '-' + g[3] : '') : '' };
+}
 const ADD_HELP = '📎 ዋጋ (ለምሳሌ 100)፣ cover ፎቶ እና PDF በአንድ ላይ forward ያድርጉ። አንድ ጊዜ አንድ መጽሐፍ።\nየጎደለውን ለማየት /status';
 
 async function api(path, data, user) {
+  db.wallets ||= {}; db.deposits ||= [];
   const book = db.books.find(b => b.id === data.bookId && !b.hidden);
   if (path === '/api/books') return {
     methods: METHODS,
+    balance: db.wallets[user.id] || 0,
     admin: isAdmin(user),
     sales: isAdmin(user) ? { count: db.orders.length, total: db.orders.reduce((n, o) => n + o.price, 0) } : null,
     books: db.books.filter(b => !b.hidden || owns(user.id, b.id))
-      .map(({ fileId, cover, ...b }) => ({ ...b, cover: cover ? cover.slice(-12) : '', owned: owns(user.id, b.id) }))
+      .map(({ fileId, cover, ...b }) => ({ ...b, ...classify(b.title), cover: cover ? cover.slice(-12) : '', owned: owns(user.id, b.id) }))
   };
   if (path.startsWith('/api/admin/')) {
     if (!isAdmin(user)) return { error: 'auth' };
@@ -109,18 +121,48 @@ async function api(path, data, user) {
     await sendBook(user.id, b);
     return { ok: true };
   }
-  if (path === '/api/buy') {
-    const txid = String(data.txid || '').trim().toUpperCase();
-    if (!book || !METHODS.some(m => m.id === data.method) || !/^[A-Z0-9]{6,30}$/.test(txid)) return { error: 'invalid' };
-    if (db.orders.some(o => o.txid === txid) || busy.has(txid)) return { error: 'used' };
+  const uid = user.id, txid = String(data.txid || '').trim().toUpperCase();
+  const validTx = METHODS.some(m => m.id === data.method) && /^[A-Z0-9]{6,30}$/.test(txid);
+  const used = () => busy.has(txid) || [...db.orders, ...db.deposits].some(o => o.txid === txid);
+  const order = method => ({ uid, user: user.username || '', bookId: book.id, txid: method === 'wallet' ? '' : txid,
+    method, price: book.price, at: Date.now() });
+  if (path === '/api/fund') {
+    const amount = Number(data.amount);
+    if (!validTx || !(amount >= 10)) return { error: 'invalid' };
+    if (used()) return { error: 'used' };
     busy.add(txid);
     try {
-      if (!await verify({ txid, method: data.method, amount: book.price, user })) return { error: 'notfound' };
-      db.orders.push({ uid: user.id, user: user.username || '', bookId: book.id, txid, method: data.method, price: book.price, at: Date.now() });
-      await save().catch(() => tg('sendMessage', { chat_id: ADMIN_ID, text: `⚠️ Order not saved: ${user.id} book ${book.id} ${txid}` }));
-      await sendBook(user.id, book).catch(e => console.error(e.message)); // buyer can resend from My books
+      const paid = await verify({ txid, method: data.method, amount, user });
+      if (!paid) return { error: 'notfound' };
+      const dep = { uid, user: user.username || '', txid, method: data.method, price: paid, at: Date.now() };
+      db.deposits.push(dep); db.wallets[uid] = (db.wallets[uid] || 0) + paid;
+      try { await save(); }
+      catch (e) { db.deposits.splice(db.deposits.indexOf(dep), 1); db.wallets[uid] -= paid; throw e; }
       return { ok: true };
     } finally { busy.delete(txid); }
+  }
+  if (path === '/api/buy') {
+    if (!book) return { error: 'invalid' };
+    if (!owns(uid, book.id)) {
+      if (data.method === 'wallet') {
+        if ((db.wallets[uid] || 0) < book.price) return { error: 'low' };
+        const o = order('wallet');
+        db.wallets[uid] -= book.price; db.orders.push(o);
+        try { await save(); }
+        catch (e) { db.orders.splice(db.orders.indexOf(o), 1); db.wallets[uid] += book.price; throw e; }
+      } else {
+        if (!validTx) return { error: 'invalid' };
+        if (used()) return { error: 'used' };
+        busy.add(txid);
+        try {
+          if (!await verify({ txid, method: data.method, amount: book.price, user })) return { error: 'notfound' };
+          db.orders.push(order(data.method));
+          await save().catch(() => tg('sendMessage', { chat_id: ADMIN_ID, text: `⚠️ Order not saved: ${uid} book ${book.id} ${txid}` }));
+        } finally { busy.delete(txid); }
+      }
+    }
+    await sendBook(uid, book).catch(e => console.error(e.message));
+    return { ok: true };
   }
   return { error: 'invalid' };
 }
@@ -130,6 +172,22 @@ async function onMessage(m) {
   const reply = text => tg('sendMessage', { chat_id: m.chat.id, text });
   if (String(m.from.id) === ADMIN_ID) {
     const doc = m.document;
+    if (m.text === '/bulk') { db.bulk = { added: 0, skipped: 0 }; await save();
+      return reply('📚 Bulk ተከፍቷል። PDF ዎችን forward ያድርጉ። ሲጨርሱ /done ይላኩ።'); }
+    if (m.text === '/done' && db.bulk) {
+      const { added, skipped } = db.bulk; delete db.bulk; await save();
+      return reply(`✅ ${added} ተጨምረዋል፣ ${skipped} ተደጋጋሚ/PDF ያልሆኑ ተዘለዋል`);
+    }
+    if (db.bulk && doc) {
+      if (!/\.pdf$/i.test(doc.file_name || '') || db.books.some(b => !b.hidden && b.uniq === doc.file_unique_id)) db.bulk.skipped++;
+      else {
+        const title = doc.file_name.replace(/\.pdf$/i, '').replace(/_+/g, ' ').trim();
+        db.books.push({ id: db.next++, title, author: '', price: PRICES[classify(title).type], fileId: doc.file_id,
+          uniq: doc.file_unique_id, lang: /[\u1200-\u139F]/.test(title) ? 'am' : 'en' });
+        db.bulk.added++;
+      }
+      return save();
+    }
     if (m.text === '/add') { db.draft = {}; await save(); return reply(ADD_HELP); }
     const image = m.photo?.at(-1) || (doc?.mime_type?.startsWith('image/') ? doc : null);
     // change the cover of an old book: reply with a photo to its "Added #..." message
@@ -196,7 +254,7 @@ function handler(req, res) {
         const h = s => crypto.createHash('sha256').update(s).digest();
         const k = process.env.ADMIN_KEY;
         if (!k || !crypto.timingSafeEqual(h(encodeURIComponent(k)), h(String(req.headers['x-admin-key'] || '')))) return send(401, '{}');
-        const orders = db.orders.map(o => ({ ...o, title: db.books.find(b => b.id === o.bookId)?.title || '?' })).reverse();
+        const orders = db.orders.map(o => ({ ...o, title: db.books.find(b => b.id === o.bookId)?.title || '?' })).concat((db.deposits || []).map(d => ({ ...d, title: '💰 Add fund' }))).sort((a, b) => b.at - a.at);
         return send(200, JSON.stringify({ orders }));
       }
       const user = getUser(req.headers['x-init-data']);
