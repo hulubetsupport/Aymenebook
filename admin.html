@@ -1,60 +1,1056 @@
-<!doctype html>
-<html lang="am"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aymen Book Store — ግብይቶች</title>
-<style>
-:root{--bg:#f3f6f5;--card:#fff;--ink:#14231f;--mute:#5d6e69;--green:#0f6b52}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1a17;--card:#182622;--ink:#e8f0ed;--mute:#93a6a0}}
-*{box-sizing:border-box;margin:0}
-body{font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:14px;max-width:640px;margin:auto}
-h1{font-size:19px;margin-bottom:10px}
-input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid #8884;border-radius:8px;padding:10px;width:100%;margin-bottom:8px}
-button{background:var(--green);color:#fff;border:0}
-.sum{display:flex;gap:8px;margin-bottom:8px}
-.sum div,li{background:var(--card);border-radius:10px;padding:10px}
-.sum div{flex:1}.sum b{display:block;font-size:20px}
-ul{list-style:none;padding:0}li{margin-bottom:8px;overflow-wrap:anywhere}
-.row{display:flex;justify-content:space-between;gap:8px;font-weight:600}
-small{color:var(--mute);display:block}
-[hidden]{display:none!important}
-</style></head><body>
-<h1>ግብይቶች</h1>
-<section id="login">
-  <input id="key" type="password" placeholder="Admin key">
-  <button id="in">ግባ</button><p id="msg"></p>
-</section>
-<main id="app" hidden>
-  <div class="sum"><div>ዛሬ<b id="today"></b></div><div>ጠቅላላ<b id="all"></b></div></div>
-  <input id="q" type="search" placeholder="ፈልግ: Txn ID, መጽሐፍ, ተጠቃሚ">
-  <select id="m"><option value="">ሁሉም የክፍያ መንገዶች</option><option value="telebirr">Telebirr</option><option value="cbe">CBE</option><option value="ebirr">E-Birr</option><option value="cbebirr">CBE Birr</option><option value="mpesa">M-Pesa</option><option value="wallet">Wallet</option></select>
-  <button id="re">🔄 አድስ</button>
-  <ul id="list"></ul>
-</main>
-<script>
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let orders = [], key = sessionStorage.getItem('k') || '';
-const total = all => { const a = all.filter(o => o.method!=='wallet'); return `${a.reduce((n,o)=>n+o.price,0)} ETB (${a.length})`; };
-function draw() {
-  const q = $('q').value.toLowerCase(), m = $('m').value;
-  $('all').textContent = total(orders);
-  $('today').textContent = total(orders.filter(o => new Date(o.at).toDateString() === new Date().toDateString()));
-  $('list').innerHTML = orders.filter(o => (!m || o.method===m) && [o.txid,o.title,o.user,o.uid].join(' ').toLowerCase().includes(q))
-    .map(o => `<li><div class="row"><span>${esc(o.title)}</span><span>${o.price} ETB</span></div>
-      <div>${esc(o.method)}: ${esc(o.txid)}</div>
-      <small>${esc(o.user ? '@'+o.user : 'ID')} (${o.uid}), ${new Date(o.at).toLocaleString()}</small></li>`).join('') || '<li>ግብይት የለም</li>';
-}
-async function load() {
-  try {
-    const r = await fetch('/api/transactions', {method:'POST', headers:{'x-admin-key':encodeURIComponent(key)}});
-    if (!r.ok) throw r.status;
-    orders = (await r.json()).orders;
-    sessionStorage.setItem('k', key);
-    $('login').hidden = true; $('app').hidden = false; draw();
-  } catch (e) { $('login').hidden = false; $('app').hidden = true; $('msg').textContent = e===401 ? 'Admin key ትክክል አይደለም' : 'Server አልተገኘም፣ እንደገና ይሞክሩ'; }
-}
-$('in').onclick = () => { key = $('key').value; load(); };
-$('re').onclick = load;
-$('q').oninput = $('m').onchange = draw;
-if (key) load();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aymen Book Store — Admin Dashboard (CBE &amp; Telebirr up to Dec 27, 2026)</title>
+  <style>
+    :root {
+      --bg: #f3f6f8;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0c6b52;
+      --primary-dark: #074736;
+      --primary-light: #ecfdf5;
+      --cbe: #6d28d9;
+      --cbe-bg: #f3e8ff;
+      --tele: #0284c7;
+      --tele-bg: #e0f2fe;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Ethiopic", "Nyala", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, #0b1f1a 0%, #0c6b52 100%);
+      color: #fff;
+      padding: 18px 24px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 46px; height: 46px; border-radius: 12px;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.28);
+      display: grid; place-items: center;
+    }
+    .brand h1 { margin: 0; font-size: 20px; font-weight: 800; }
+    .brand p { margin: 2px 0 0; font-size: 12.5px; color: #d1fae5; }
+
+    .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 13px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 13px; font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary { background: #d99b1e; color: #111827; border-color: #d99b1e; }
+    .btn-primary:hover { background: #eab308; }
+
+    .container { max-width: 1440px; margin: 20px auto; padding: 0 20px 48px; }
+
+    /* Live Server Sync Bar */
+    .sync-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+    .sync-inputs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .sync-inputs input {
+      padding: 7px 11px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; min-width: 210px;
+    }
+
+    /* Alert Note for Yya793 */
+    .incident-box {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-left: 5px solid var(--danger);
+      border-radius: var(--radius);
+      padding: 13px 16px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      color: #7f1d1d;
+    }
+    .incident-box strong { color: #991b1b; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 18px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+    }
+    .kpi-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--primary); }
+    .kpi-card.cbe::before { background: var(--cbe); }
+    .kpi-card.tele::before { background: var(--tele); }
+    .kpi-card.warn::before { background: var(--warning); }
+    .kpi-card.red::before { background: var(--danger); }
+
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .kpi-value { margin: 6px 0 3px; font-size: 22px; font-weight: 800; color: var(--text); }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    /* Tabs */
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      padding: 9px 15px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      box-shadow: var(--shadow); margin-bottom: 20px; overflow: hidden;
+    }
+    .panel-header {
+      padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-2);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .panel-title { margin: 0; font-size: 15.5px; font-weight: 800; }
+
+    .filters {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px;
+    }
+    .field label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; background: #fff; color: var(--text);
+    }
+
+    .table-wrap { overflow-x: auto; max-height: 70vh; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    thead th {
+      position: sticky; top: 0; z-index: 2; background: #f1f5f9; color: #334155;
+      font-size: 11px; font-weight: 800; text-transform: uppercase; padding: 11px 12px;
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tbody tr:hover { background: #f8fafc; cursor: pointer; }
+    tbody tr.row-failed { background: #fff5f5; }
+    tbody tr.row-failed:hover { background: #fee2e2; }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+      border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .badge-used { background: var(--success-bg); color: var(--success); }
+    .badge-unused { background: var(--warning-bg); color: var(--warning); }
+    .badge-payout { background: #ede9fe; color: #6d28d9; }
+    .badge-locked { background: #f1f5f9; color: #475569; }
+    .badge-failed { background: var(--danger-bg); color: var(--danger); }
+    .badge-book { background: #dcfce7; color: #065f46; }
+
+    .bank-cbe { background: var(--cbe-bg); color: var(--cbe); padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; display: inline-block; }
+    .bank-tele { background: var(--tele-bg); color: var(--tele); padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; display: inline-block; }
+
+    .fund-user {
+      display: inline-block; padding: 3px 8px; border-radius: 6px;
+      background: var(--primary-light); color: var(--primary); border: 1px solid #a7f3d0;
+      font-weight: 700; font-size: 12px;
+    }
+
+    .amt-in { color: var(--success); font-weight: 800; white-space: nowrap; }
+    .amt-out { color: #475569; font-weight: 700; white-space: nowrap; }
+    .amt-fail { color: var(--danger); font-weight: 800; text-decoration: line-through; white-space: nowrap; }
+
+    .time-day { font-weight: 700; font-size: 12px; white-space: nowrap; }
+    .time-12h { color: var(--primary); font-weight: 700; font-size: 12px; white-space: nowrap; }
+    .time-sub { color: var(--muted); font-size: 11px; white-space: nowrap; }
+
+    .split-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+    .summary-list { padding: 16px 18px; display: flex; flex-direction: column; gap: 13px; }
+    .bar-track { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #0c6b52, #0284c7); border-radius: 999px; }
+
+    .hidden { display: none !important; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 14px; max-width: 560px; width: 100%; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
+    .modal-head { padding: 15px 18px; background: #0b1f1a; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 16px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px; }
+    .detail-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+    .detail-box.full { grid-column: 1 / -1; }
+    .detail-box small { display: block; font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
+
+    @media print {
+      .sync-bar, .filters, .tabs, .btn { display: none !important; }
+      .table-wrap { max-height: none; overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Aymen Book Store — Admin Report (CBE &amp; Telebirr)</h1>
+          <p>እስከ ዛሬ Dec 27, 2026 ድረስ ያሉ የ CBE እና Telebirr ሽያጮች + የ Yya793 Failed Add-Fund ሙከራዎች</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill" id="headerCountPill">209 Records</span>
+        <button class="btn" onclick="window.print()">🖨️ Print</button>
+        <button class="btn btn-primary" onclick="exportCSV()">⬇️ Export CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Optional Live DB Sync (from server.js /api/transactions) -->
+    <div class="sync-bar">
+      <div>
+        <strong>🔄 Live PostgreSQL Book Sales Sync (Optional)</strong>
+        <div style="font-size:12px; color:var(--muted);">ይህን ገጽ Server ላይ (`/admin`) ከከፈቱ `ADMIN_KEY` አስገብተው በ CBE እና Telebirr የተሸጡ መጻሕፍትን ከ Database በቀጥታ ማምጣት ይችላሉ።</div>
+      </div>
+      <div class="sync-inputs">
+        <input type="password" id="adminKeyInput" placeholder="Enter ADMIN_KEY to load live orders..." />
+        <button class="btn btn-primary" id="syncBtn" onclick="syncLiveOrders()">Load Live Book Orders</button>
+        <span class="mono" id="syncStatus" style="font-size:12px; color:var(--muted);"></span>
+      </div>
+    </div>
+
+    <!-- Yya793 Dec 20 Failed Attempts Notice -->
+    <div class="incident-box">
+      <strong>⚠️ የ Dec 20, 2026 `Yya793` Add-Fund ማስታወሻ፦</strong>
+      ተጠቃሚ <strong>Yya793</strong> በ Dec 20, 2026 ላይ በ CBE <strong>9,000.00 ETB (2 ጊዜ)</strong> እና <strong>10,000.00 ETB (7 ጊዜ)</strong> — በድምሩ <strong>9 ጊዜ (88,000 ETB)</strong> ያለ Reference (`No Ref`) Add Fund ለማድረግ ሞክሮ <code>FAILED (Auto-Verify)</code> ብሎት ነበር። በኋላ ግን ትክክለኛውን Reference በማስገባት <strong>10,000 ETB (<code>FT26355NZLWP</code> / <code>DEP-BE3891AE53</code>)</strong> እና <strong>9,000 ETB (<code>FT26355RV0T9</code> / <code>DEP-4F373CED7C</code>)</strong> በስኬት Add Fund አድርጓል። Failed የሆኑት 9 ሙከራዎች ከትክክለኛው ገቢ ሳይደመሩ ለየብቻ ተመዝግበዋል።
+    </div>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="all">📋 All CBE &amp; Telebirr + Failed (Dec 18–27)</button>
+      <button class="tab-btn" data-tab="failed">❌ Yya793 Failed Attempts (Dec 20)</button>
+      <button class="tab-btn" data-tab="customers">👤 Add-Fund &amp; Book Buyers (`claimed_by`)</button>
+      <button class="tab-btn" data-tab="daily">📅 Daily &amp; Channel Breakdown (CBE vs Telebirr)</button>
+      <button class="tab-btn" data-tab="live" id="liveTabBtn" hidden>📚 Live Book Orders (Server DB)</button>
+    </div>
+
+    <!-- TAB: ALL TRANSACTIONS -->
+    <section id="tab-all">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">All Transactions up to Today (Dec 18 – Dec 27, 2026) — Day &amp; 12-Hr Time</h2>
+          <span class="mono" id="filteredLabel"></span>
+        </div>
+
+        <div class="filters">
+          <div class="field">
+            <label>Search (Username / Payer / Ref / DEP)</label>
+            <input type="text" id="searchInput" placeholder="e.g. Yya793, FT263..., DLR..." />
+          </div>
+          <div class="field">
+            <label>Date (Dec 18 – Dec 27)</label>
+            <select id="dateFilter"><option value="ALL">All Dates (Dec 18 – Dec 27)</option></select>
+          </div>
+          <div class="field">
+            <label>Channel (CBE / Telebirr)</label>
+            <select id="bankFilter">
+              <option value="ALL">CBE &amp; Telebirr</option>
+              <option value="CBE">CBE Only</option>
+              <option value="Telebirr">Telebirr Only</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Transaction Status / Type</label>
+            <select id="typeFilter">
+              <option value="ALL">All Records</option>
+              <option value="ADD_FUND">Successful Add-Fund / Book Sale (Used)</option>
+              <option value="UNCLAIMED">Unclaimed / Direct Receipt (Unused)</option>
+              <option value="FAILED">Failed Auto-Verify (Yya793)</option>
+              <option value="TRANSFER">Transfers / Payouts (Outflow)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Sort Order</label>
+            <select id="sortFilter">
+              <option value="DESC">Newest First (Dec 27 → Dec 18)</option>
+              <option value="ASC">Oldest First (Dec 18 → Dec 27)</option>
+              <option value="AMT_DESC">Highest Amount</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Day &amp; 12-Hr Time</th>
+                <th>Book Store Status</th>
+                <th>Username / Claimed By</th>
+                <th>Payer / Party Name</th>
+                <th>Channel</th>
+                <th>Ref No &amp; DEP/WTH ID</th>
+                <th>Amount (ETB)</th>
+                <th>Balance (ETB)</th>
+              </tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: FAILED ATTEMPTS -->
+    <section id="tab-failed" class="hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Yya793 — Dec 20, 2026 Failed Add-Fund Attempts (Auto-Verify)</h2>
+          <span class="mono">9 Failed Attempts (88,000.00 ETB) • 2 Successful Claims (19,000.00 ETB)</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Day &amp; 12-Hr Time</th>
+                <th>Username</th>
+                <th>Channel</th>
+                <th>DEP ID</th>
+                <th>Ref No</th>
+                <th>Attempted Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="failedBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: CUSTOMERS -->
+    <section id="tab-customers" class="hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Customers &amp; Book Buyers Summary (CBE &amp; Telebirr)</h2>
+          <span class="mono" id="custCountLabel"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Customer (`claimed_by`)</th>
+                <th>Confirmed Top-Up / Spent (ETB)</th>
+                <th>Successful Txns</th>
+                <th>Failed Attempts</th>
+                <th>Channels</th>
+                <th>Last Activity (Day &amp; 12-Hr)</th>
+              </tr>
+            </thead>
+            <tbody id="custBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: DAILY & CHANNEL -->
+    <section id="tab-daily" class="hidden">
+      <div class="split-grid">
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">Daily Revenue (Dec 18 – Dec 27, 2026)</h2></div>
+          <div class="summary-list" id="dailyList"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">CBE vs Telebirr Comparison</h2></div>
+          <div class="summary-list" id="channelList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: LIVE DB BOOK ORDERS -->
+    <section id="tab-live" class="hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Live Server Book Sales (CBE, Telebirr &amp; Wallet Purchases)</h2>
+          <span class="mono" id="liveSummaryLabel"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Day &amp; 12-Hr Time</th>
+                <th>Book Title / Activity</th>
+                <th>User</th>
+                <th>Method</th>
+                <th>TxID</th>
+                <th>Amount (ETB)</th>
+              </tr>
+            </thead>
+            <tbody id="liveBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="txModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <strong id="modalTitle">Transaction Details</strong>
+        <button class="btn" onclick="closeModal()">✕ Close</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // Fields: [source, id, tx_type, amount, ref_no, sender_name, status, category, balance, claimed_by, claimed_txn_id, claimed_at, recipient_account, created_at, bank, agent]
+    const RAW_DATA = [
+      // ================= Yya793 FAILED AUTO-VERIFY ATTEMPTS (Dec 20, 2026 — from screenshot) =================
+      ["failed",9009,"Failed",9000.00,null,"Owner (Auto-Verify)","Failed","AddFund_Attempt",null,"Yya793","DEP-BB5C0708C0",null,null,"2026-12-20T18:36:10.000Z","CBE","Owner"],
+      ["failed",9008,"Failed",9000.00,null,"Owner (Auto-Verify)","Failed","AddFund_Attempt",null,"Yya793","DEP-5E10FD8DD6",null,null,"2026-12-20T18:34:45.000Z","CBE","Owner"],
+      ["failed",9007,"Failed",10000.00,null,"Owner (Auto-Verify)","Failed","AddFund_Attempt",null,"Yya793","DEP-83D13E9E2F",null,null,"2026-12-20T18:32:20.000Z","CBE","Owner"],
+      ["failed",9006,"Failed",10000.00,null,"Owner (Auto-Verify)","Failed","AddFund_Attempt",null,"Yya793","DEP-EB501188E7",null,null,"2026-12-20T18:29:50.000Z","CBE","Owner"],
+      ["failed",9005,"Failed",10000.00,null,"Owner (Auto-Verify)","Failed","AddFund_Attempt",null,"Yya793","DEP-546911E549",null,null,"2026-12-20T18:27:15.000Z","CBE","Owner"],
+      ["failed",9004,"Failed",10000.00,null,"Owner (Auto-Verify)","Failed","AddFund_Attempt",null,"Yya793","DEP-37008CBB25",null,null,"2026-12-20T18:24:40.000Z","CBE","Owner"],
+      ["failed",9003,"Failed",10000.00,null,"Owner (Auto-Verify)","Failed","AddFund_Attempt",null,"Yya793","DEP-0354FE1985",null,null,"2026-12-20T18:21:10.000Z","CBE","Owner"],
+      ["failed",9002,"Failed",10000.00,null,"Owner (Auto-Verify)","Failed","AddFund_Attempt",null,"Yya793","DEP-7DC0F54D1E",null,null,"2026-12-20T18:18:30.000Z","CBE","Owner"],
+      ["failed",9001,"Failed",10000.00,null,"Owner (Auto-Verify)","Failed","AddFund_Attempt",null,"Yya793","DEP-1E01EED760",null,null,"2026-12-20T18:15:50.000Z","CBE","Owner"],
+
+      // ================= CBE (100 records: Dec 18 - Dec 26) =================
+      ["cbe",1194,"Received",100.00,"FT26361VB7J7","Nuruhusen Eshetu Ayalew","Used","Received",46805.29,"Nuruhusen23","DEP-B1664F6092","2026-12-26T19:30:36.654Z",null,"2026-12-26T19:29:07.272Z","CBE","Owner"],
+      ["cbe",1193,"Received",250.00,null,"Dagnew Aseffa G/silassie","Unused","Received",46705.29,null,null,null,null,"2026-12-26T17:07:24.160Z","CBE","Owner"],
+      ["cbe",1192,"Received",2000.00,null,"Wubet Mesenbet Yirga","Unused","Received",46455.29,null,null,null,null,"2026-12-26T13:41:33.345Z","CBE","Owner"],
+      ["cbe",1191,"Received",200.00,"FT263567TL3F","Selehadin Seid Kassaw","Used","Received",44455.29,"Selu009","DEP-FE01050ED1","2026-12-22T16:01:54.741Z",null,"2026-12-22T16:01:50.529Z","CBE","Owner"],
+      ["cbe",1190,"Received",200.00,"FT263555K8ZG","Selehadin Seid Kassaw","Used","Received",44255.29,"Selu009","DEP-F39225A0CB","2026-12-21T16:51:25.403Z",null,"2026-12-21T16:51:09.564Z","CBE","Owner"],
+      ["cbe",1189,"Received",190.00,"FT26355656D2","Selehadin Seid Kassaw","Used","Received",44055.29,"Selu009","DEP-EAF9D8DA58","2026-12-21T16:39:16.258Z",null,"2026-12-21T16:31:31.032Z","CBE","Owner"],
+      ["cbe",1188,"Received",100.00,"FT26355BLLJB","Miftah Aliyi Mohammed","Used","Received",43865.29,"Miftaaliyi","DEP-26B5F361C6","2026-12-21T05:58:46.678Z",null,"2026-12-21T05:58:44.484Z","CBE","Owner"],
+      ["cbe",1187,"Received",100.00,"FT263555RZTZ","Asnaku Sima Senbetu","Used","Received",43765.29,"AbelNeg","DEP-73B15381C1","2026-12-21T06:31:58.366Z",null,"2026-12-21T05:17:35.293Z","CBE","Owner"],
+      ["cbe",1186,"Received",250.00,"FT26355CSGZF","Abdu Dersa Ali","Used","Received",43665.29,"Abdoul1778","DEP-D0A4A33424","2026-12-20T21:25:24.947Z",null,"2026-12-20T21:25:12.668Z","CBE","Owner"],
+      ["cbe",1185,"Received",50.00,"FT263556JB43","Amin Biya Abaoli","Unused","Received",43415.29,null,null,null,null,"2026-12-20T20:30:49.968Z","CBE","Owner"],
+      ["cbe",1184,"Transferred",600.00,"FT263551FLN3","Biruk Eshetu Endris","Sent_Locked","Transfer",43365.29,null,null,null,"1********3005","2026-12-20T19:45:25.791Z","CBE","Owner"],
+      ["cbe",1183,"Transferred",100.00,"FT26355HC6T2","Tazebew Adisu Birhan","Sent_Locked","Transfer",43965.29,null,null,null,"1********4447","2026-12-20T19:31:18.219Z","CBE","Owner"],
+      ["cbe",1182,"Received",200.00,"FT26355KFJCL","Girum Bedane Bedasa","Used","Received",44065.29,"Gurumiye","DEP-1F2A11AFCF","2026-12-20T19:13:30.399Z",null,"2026-12-20T19:13:02.470Z","CBE","Owner"],
+      ["cbe",1181,"Received",200.00,"FT26355BNJKD","Girum Bedane Bedasa","Used","Received",44665.29,"Gurumiye","DEP-353B1DFD51","2026-12-20T18:52:20.842Z",null,"2026-12-20T18:50:14.954Z","CBE","Owner"],
+      ["cbe",1180,"Received",200.00,"FT2635541513","Kasahun Tadese Jabesa","Used","Received",44465.29,"Abdicho Mom","DEP-A14C64AD76","2026-12-20T18:57:24.641Z",null,"2026-12-20T18:50:08.020Z","CBE","Owner"],
+      ["cbe",1179,"Received",100.00,"FT26355K274Q","Kasahun Tadese Jabesa","Used","Received",44265.29,"Abdicho Mom","DEP-58E3A04FE3","2026-12-20T18:23:19.965Z",null,"2026-12-20T18:22:29.014Z","CBE","Owner"],
+      ["cbe",1178,"Received",10000.00,"FT26355NZLWP","Eden Getachew Abegaz","Used","Received",44165.29,"Yya793","DEP-BE3891AE53","2026-12-20T18:37:50.616Z",null,"2026-12-20T18:13:56.520Z","CBE","Owner"],
+      ["cbe",1177,"Received",9000.00,"FT26355RV0T9","Seble Asefa Kinet","Used","Received",34165.29,"Yya793","DEP-4F373CED7C","2026-12-21T11:58:38.023Z",null,"2026-12-20T18:06:16.846Z","CBE","Owner"],
+      ["cbe",1176,"Received",23000.00,"CBE-213BF2E10CA9","CBE Client","Unused","Received",25165.29,null,null,null,null,"2026-12-20T18:01:36.987Z","CBE","Owner"],
+      ["cbe",1175,"Received",100.00,"FT26355N6TRC","Mustefa Yasin Hayu","Used","Received",2165.29,"Mustafa yaasin Awqekala","DEP-BBA0A029C6","2026-12-20T17:06:47.856Z",null,"2026-12-20T17:06:20.059Z","CBE","Owner"],
+      ["cbe",1174,"Received",100.00,"FT263556XCQS","Asnaku Sima Senbetu","Used","Received",2065.29,"AbelNeg","DEP-5787851AFB","2026-12-20T16:59:21.094Z",null,"2026-12-20T16:55:25.640Z","CBE","Owner"],
+      ["cbe",1173,"Received",100.00,"FT26354DZ8M7","Mustefa Yasin Hayu","Used","Received",1965.29,"Mustafa yaasin Awqekala","DEP-E4FAE8203F","2026-12-20T16:53:15.620Z",null,"2026-12-20T16:38:09.025Z","CBE","Owner"],
+      ["cbe",1172,"Received",100.00,"FT263544KHP4","Mustefa Yasin Hayu","Used","Received",1865.29,"Mustafa yaasin Awqekala","DEP-860B00052D","2026-12-20T16:30:16.505Z",null,"2026-12-20T16:29:36.940Z","CBE","Owner"],
+      ["cbe",1171,"Received",300.00,"FT26354QM5H6","Murad Dino Aman","Used","Received",1765.29,"ቤነም ያረዉሪ","DEP-2E4606E39F","2026-12-20T16:23:52.785Z",null,"2026-12-20T16:18:03.266Z","CBE","Owner"],
+      ["cbe",1170,"Received",100.00,"FT2635482ZW5","Adnan Shemsu A/didu","Used","Received",1465.29,"Tupac6824","DEP-97A3F6AF1F","2026-12-20T16:20:50.876Z",null,"2026-12-20T16:18:02.603Z","CBE","Owner"],
+      ["cbe",1169,"Received",120.00,"FT26354GHCY5","Fami Adem Wako","Used","Received",1365.29,"fami adam","DEP-6EFC1FFDA4","2026-12-20T13:26:43.644Z",null,"2026-12-20T13:18:59.317Z","CBE","Owner"],
+      ["cbe",1168,"Received",100.00,"FT263543QB90","Asnaku Sima Senbetu","Used","Received",1245.29,"AbelNeg","DEP-DEEFD2899A","2026-12-20T13:14:52.060Z",null,"2026-12-20T13:09:55.119Z","CBE","Owner"],
+      ["cbe",1167,"Received",200.00,"FT263549JGMP","Esmael Ali Adem","Used","Received",1145.29,". .","DEP-BD5D9AC33D","2026-12-20T12:40:39.212Z",null,"2026-12-20T12:40:06.240Z","CBE","Owner"],
+      ["cbe",1166,"Transferred",50.00,"FT26354FXCM6","CBE Client","Sent_Locked","Transfer",945.29,null,null,null,"1********9427","2026-12-20T11:34:10.095Z","CBE","Owner"],
+      ["cbe",1165,"Transferred",300.00,"FT26354MWKWJ","CBE Client","Sent_Locked","Transfer",1001.52,null,null,null,"1********9427","2026-12-20T11:33:33.030Z","CBE","Owner"],
+      ["cbe",1164,"Transferred",4000.00,"FT263542M9N2","CBE Client","Sent_Locked","Transfer",1308.9,null,null,null,"1********9427","2026-12-20T08:53:39.803Z","CBE","Owner"],
+      ["cbe",1163,"Received",500.00,"CBE-DEA211D8CBA2","CBE Client","Unused","Received",5320.9,null,null,null,null,"2026-12-20T08:51:58.002Z","CBE","Owner"],
+      ["cbe",1162,"Received",400.00,"CBE-A384960FFB9B","CBE Client","Unused","Received",4820.9,null,null,null,null,"2026-12-20T08:46:11.064Z","CBE","Owner"],
+      ["cbe",1161,"Transferred",300.00,"FT26354L5Z81","Mubarek Mohammed Ahmed","Sent_Locked","Transfer",4420.9,null,null,null,"1********2282","2026-12-20T07:50:58.779Z","CBE","Owner"],
+      ["cbe",1160,"Received",100.00,"FT26354NN0MK","Abdu Yimam Feleke","Used","Received",4720.9,"Abdu Yimam Feleke","DEP-727F510732","2026-12-20T06:36:18.305Z",null,"2026-12-20T06:35:13.703Z","CBE","Owner"],
+      ["cbe",1159,"Received",100.00,"FT26354NPNTP","Jemal Kasim","Used","Received",4620.9,"Jamal Qasim","DEP-1482D0BE88","2026-12-19T20:59:58.973Z",null,"2026-12-19T20:54:42.776Z","CBE","Owner"],
+      ["cbe",1158,"Received",100.00,"FT26354Z3SZJ","Mujahid Jemal Ebrahim","Used","Received",4520.9,"Jorraako2","DEP-093C7AA51E","2026-12-19T20:06:58.558Z",null,"2026-12-19T20:04:11.195Z","CBE","Owner"],
+      ["cbe",1157,"Received",100.00,"FT263545H9XG","Mustefa Yasin Hayu","Used","Received",4420.9,"Mustafa yaasin Awqekala","DEP-9B258B6A19","2026-12-19T19:58:59.288Z",null,"2026-12-19T19:55:55.981Z","CBE","Owner"],
+      ["cbe",1156,"Received",100.00,"FT263549VLL7","Mustefa Yasin Hayu","Used","Received",4320.9,"Mustafa yaasin Awqekala","DEP-F8D56F8CE5","2026-12-19T19:42:17.739Z",null,"2026-12-19T19:36:46.848Z","CBE","Owner"],
+      ["cbe",1155,"Received",40.00,"FT26354W2FR5","Biniyam Beyene Kasa","Unused","Received",4220.9,null,null,null,null,"2026-12-19T17:25:39.921Z","CBE","Owner"],
+      ["cbe",1154,"Transferred",260.00,"FT26353V5NQK","Redwan Seid Yesuf","Sent_Locked","Transfer",4180.9,null,null,null,"1********8175","2026-12-19T16:20:23.484Z","CBE","Owner"],
+      ["cbe",1153,"Received",200.00,"FT26353NW8F8","Tolera Asfew Oljira","Used","Received",4440.9,"Bocheera12","DEP-6758C9A566","2026-12-19T16:13:25.003Z",null,"2026-12-19T16:12:58.880Z","CBE","Owner"],
+      ["cbe",1152,"Received",100.00,"FT26353YQJ1C","Adnan Shemsu A/didu","Used","Received",4240.9,"Toptip1y","DEP-F94D94B882","2026-12-19T16:12:12.481Z",null,"2026-12-19T16:06:04.577Z","CBE","Owner"],
+      ["cbe",1151,"Transferred",2700.00,"FT26353WDPQL","Kalid Endris Seid","Sent_Locked","Transfer",4140.9,null,null,null,"1********7211","2026-12-19T15:27:12.561Z","CBE","Owner"],
+      ["cbe",1150,"Received",200.00,"FT2635354J1T","Yared Bezema Gelan","Used","Received",6840.9,"Tadiyos Tedii","DEP-8CEF897D6C","2026-12-19T15:27:26.945Z",null,"2026-12-19T15:26:44.320Z","CBE","Owner"],
+      ["cbe",1149,"Received",100.00,"FT26353JS201","Sirawdink Fikire Erjino","Used","Received",6640.9,"Lifegoseson22","DEP-7770195DD5","2026-12-19T15:17:15.723Z",null,"2026-12-19T15:04:32.765Z","CBE","Owner"],
+      ["cbe",1148,"Received",150.00,"FT26353CMZK8","Mohammed Ahimed Mossa","Used","Received",6540.9,"Mohammed Ahmed","DEP-FE2A1D5D08","2026-12-19T15:05:45.032Z",null,"2026-12-19T14:32:01.197Z","CBE","Owner"],
+      ["cbe",1147,"Transferred",800.00,"FT26353CWJ7N","Ahmed Assefa Yimam","Sent_Locked","Transfer",6390.9,null,null,null,"1********3459","2026-12-19T14:30:15.931Z","CBE","Owner"],
+      ["cbe",1146,"Received",100.00,"FT263531X8GL","Ezedin Endris Hussen","Used","Received",7190.9,"Ezana","DEP-F83E5EDE73","2026-12-19T14:35:41.569Z",null,"2026-12-19T14:27:51.415Z","CBE","Owner"],
+      ["cbe",1145,"Transferred",440.00,"FT26353Z5PSJ","Reshid Abidu Muzeyin","Sent_Locked","Transfer",7090.9,null,null,null,"1********6096","2026-12-19T14:22:10.330Z","CBE","Owner"],
+      ["cbe",1144,"Transferred",400.00,"FT263537XVDJ","Hamza Mehammed Hassen","Payout_Verified","Transfer",7530.9,null,"WTH-C2AD75E579","2026-12-19T14:12:06.161Z","1********9392","2026-12-19T14:12:02.623Z","CBE","Owner"],
+      ["cbe",1143,"Received",100.00,"FT26353F7B1Q","Mohammed Ahimed Mossa","Used","Received",7930.9,"Mohammed Ahmed","DEP-A6AB195E19","2026-12-19T14:22:21.781Z",null,"2026-12-19T14:11:19.603Z","CBE","Owner"],
+      ["cbe",1142,"Transferred",100.00,"FT26353QKW95","Temir Seid Ebrahim","Sent_Locked","Transfer",7830.9,null,null,null,"1********6733","2026-12-19T14:06:18.086Z","CBE","Owner"],
+      ["cbe",1141,"Received",100.00,"FT26353S7WFR","Nigussie Tefera Mamo","Used","Received",7930.9,"Nigussie Tefera","DEP-99B73F9F2D","2026-12-19T13:54:11.177Z",null,"2026-12-19T13:53:06.157Z","CBE","Owner"],
+      ["cbe",1140,"Received",100.00,"FT2635304FDK","Sultan Ahmed Abresho","Used","Received",7830.9,"Sulxe_dha","DEP-6A448B54E2","2026-12-19T13:54:14.635Z",null,"2026-12-19T13:51:59.013Z","CBE","Owner"],
+      ["cbe",1139,"Received",100.00,"FT26353NZKXD","Hamza Mehammed Hassen","Used","Received",7730.9,"masszzzm","DEP-B3D5D36BC3","2026-12-19T13:46:50.215Z",null,"2026-12-19T13:45:47.803Z","CBE","Owner"],
+      ["cbe",1138,"Received",100.00,"FT26353GXH2D","Abidulkadir Abamelika","Unused","Received",7630.9,null,null,null,null,"2026-12-19T13:34:09.661Z","CBE","Owner"],
+      ["cbe",1137,"Received",200.00,"FT26353FLWBQ","Tolera Asfew Oljira","Used","Received",7530.9,"Bocheera12","DEP-5755A6C8CE","2026-12-19T13:29:33.236Z",null,"2026-12-19T13:29:04.812Z","CBE","Owner"],
+      ["cbe",1136,"Received",200.00,"FT263536CNTN","Esmael Ali Adem","Used","Received",7330.9,". .","DEP-17D78DD364","2026-12-19T12:26:56.417Z",null,"2026-12-19T12:26:43.678Z","CBE","Owner"],
+      ["cbe",1135,"Received",210.00,"FT26353RFKG9","Esmael Ali Adem","Used","Received",7130.9,". .","DEP-6B4C6F0498","2026-12-19T12:08:05.425Z",null,"2026-12-19T12:07:59.427Z","CBE","Owner"],
+      ["cbe",1134,"Received",300.00,"FT26353G803L","Esmael Ali Adem","Used","Received",6920.9,". .","DEP-1932320E08","2026-12-19T11:58:26.846Z",null,"2026-12-19T11:58:14.395Z","CBE","Owner"],
+      ["cbe",1133,"Received",300.00,"FT26353W3R1G","Esmael Ali Adem","Used","Received",6620.9,". .","DEP-7229DB7601","2026-12-19T11:45:34.705Z",null,"2026-12-19T11:44:46.166Z","CBE","Owner"],
+      ["cbe",1132,"Received",100.00,"FT26353GJ9S9","Merhawi Hagos Birhane","Used","Received",6320.9,"MH3436","DEP-794A1A8119","2026-12-19T11:24:00.087Z",null,"2026-12-19T11:23:24.903Z","CBE","Owner"],
+      ["cbe",1131,"Transferred",200.00,"FT26353F9P7K","Jemal Mohammed Seid","Sent_Locked","Transfer",6220.9,null,null,null,"1********6437","2026-12-19T11:10:30.225Z","CBE","Owner"],
+      ["cbe",1130,"Transferred",500.00,"FT263530MYKT","Nebiyu Mohammed Ahmed","Sent_Locked","Transfer",6420.9,null,null,null,"1********8599","2026-12-19T10:32:49.316Z","CBE","Owner"],
+      ["cbe",1128,"Received",100.00,"FT263530S5P8","Bilal Seid Abdu","Unused","Received",6920.9,null,null,null,null,"2026-12-19T09:50:33.211Z","CBE","Owner"],
+      ["cbe",1127,"Transferred",210.00,"FT26353SRWLT","Shehadesham Cafe   Restaurant","Sent_Locked","Transfer",6820.9,null,null,null,"1********3322","2026-12-19T09:49:40.050Z","CBE","Owner"],
+      ["cbe",1126,"Received",60.00,"FT26353X31C8","CBE Client","Unused","Received",7030.9,null,null,null,null,"2026-12-19T09:48:31.421Z","CBE","Owner"],
+      ["cbe",1125,"Received",100.00,"FT26353775W2","Tamiru Menta Dale","Used","Received",6970.9,"Tamiru Menta🍒🌕","DEP-7FDF663045","2026-12-19T05:29:55.676Z",null,"2026-12-19T05:29:16.191Z","CBE","Owner"],
+      ["cbe",1124,"Received",200.00,"FT26353VXKGH","Abdu Yimam Feleke","Used","Received",6870.9,"Abdu Yimam Feleke","DEP-9C15D42BA3","2026-12-19T05:19:34.239Z",null,"2026-12-19T05:18:33.429Z","CBE","Owner"],
+      ["cbe",1123,"Received",100.00,"FT2635359TDV","Mohammed Ahimed Mossa","Used","Received",6670.9,"Mohammed Ahmed","DEP-94759F2BDE","2026-12-19T02:08:07.930Z",null,"2026-12-19T01:59:45.939Z","CBE","Owner"],
+      ["cbe",1122,"Received",100.00,"FT26353DY3PH","Mohammed Ahimed Mossa","Used","Received",6570.9,"Mohammed Ahmed","DEP-A0D6F232BC","2026-12-19T01:32:46.566Z",null,"2026-12-19T01:22:23.685Z","CBE","Owner"],
+      ["cbe",1121,"Received",100.00,"FT26353T16MB","Mohammed Ahimed Mossa","Used","Received",6470.9,"Mohammed Ahmed","DEP-CF8A265982","2026-12-18T23:52:31.045Z",null,"2026-12-18T23:48:05.518Z","CBE","Owner"],
+      ["cbe",1120,"Received",160.00,"FT2635371LR3","Fami Adem Wako","Used","Received",6370.9,"Fami boy","DEP-23E4DFA412","2026-12-18T22:46:49.753Z",null,"2026-12-18T22:42:44.814Z","CBE","Owner"],
+      ["cbe",1119,"Received",100.00,"FT26353S60CH","Mikiyas Amare Denekew","Used","Received",6210.9,"Mik2105","DEP-1FFA6DD9CF","2026-12-18T22:42:58.837Z",null,"2026-12-18T22:42:02.454Z","CBE","Owner"],
+      ["cbe",1118,"Received",100.00,"FT2635364RZP","Yared Sisay Hussein","Used","Received",6110.9,"Kome56789","DEP-D460E34510","2026-12-18T21:45:17.534Z",null,"2026-12-18T21:44:44.653Z","CBE","Owner"],
+      ["cbe",1117,"Received",100.00,"FT2635310NL5","Abduselam Mohammed A/bulgu","Used","Received",6010.9,"Abdu Mahammed","DEP-0774676098","2026-12-18T21:31:56.725Z",null,"2026-12-18T21:07:43.126Z","CBE","Owner"],
+      ["cbe",1116,"Received",100.00,"FT26352Q3LNB","Seid Hamid Usman","Used","Received",5910.9,"Seiyd Hamed","DEP-08DF49BE71","2026-12-18T19:33:00.333Z",null,"2026-12-18T19:31:30.069Z","CBE","Owner"],
+      ["cbe",1115,"Received",100.00,"FT263526C3B0","Tewodros Alemayehu Haile","Used","Received",5810.9,"Teddy Ye Enatu Liji","DEP-08724988A0","2026-12-18T19:16:49.432Z",null,"2026-12-18T19:14:37.290Z","CBE","Owner"],
+      ["cbe",1114,"Received",100.00,"FT2635250KRK","Seid Hamid Usman","Used","Received",5710.9,"Seiyd Hamed","DEP-A68E056A05","2026-12-18T19:18:07.134Z",null,"2026-12-18T19:13:15.900Z","CBE","Owner"],
+      ["cbe",1113,"Received",200.00,"FT26352Q08S7","Abdu Yimam Feleke","Used","Received",5610.9,"Abdu Yimam Feleke","DEP-9200CC064F","2026-12-18T18:31:09.230Z",null,"2026-12-18T18:29:12.703Z","CBE","Owner"],
+      ["cbe",1112,"Received",100.00,"FT2635267T1S","Ebsa Ahmed Hassen","Used","Received",5410.9,"Hb F","DEP-68ABC1A623","2026-12-18T18:14:29.788Z",null,"2026-12-18T18:14:03.431Z","CBE","Owner"],
+      ["cbe",1111,"Transferred",500.00,"FT26352R4DNS","Jemal Seid Mohammed","Payout_Verified","Transfer",5310.9,null,"WTH-ED1CEE9AD4","2026-12-18T19:13:55.239Z","1********6068","2026-12-18T18:04:16.049Z","CBE","Owner"],
+      ["cbe",1109,"Received",100.00,"FT263521144J","Mohammed Juneidi Hamo","Used","Received",5810.9,"The Gunners","DEP-AFD97A4EBA","2026-12-18T17:41:20.240Z",null,"2026-12-18T17:41:19.494Z","CBE","Owner"],
+      ["cbe",1108,"Received",100.00,"FT26352TR3CY","Lulita Daniel Tesfaye","Used","Received",5710.9,"🦋🦋 Lulit","DEP-8AF33C995D","2026-12-18T17:10:26.677Z",null,"2026-12-18T17:09:25.783Z","CBE","Owner"],
+      ["cbe",1107,"Received",500.00,"FT26352GD5TN","Bereket Bekele Kia","Used","Received",5610.9,"Becky Man","DEP-86FF6BF956","2026-12-18T16:54:09.784Z",null,"2026-12-18T16:53:23.015Z","CBE","Owner"],
+      ["cbe",1106,"Received",100.00,"FT26352PLZ6R","Seid Hamid Usman","Used","Received",5110.9,"Wanw Tana","DEP-1BE6A6B67A","2026-12-18T16:39:16.005Z",null,"2026-12-18T16:37:27.177Z","CBE","Owner"],
+      ["cbe",1105,"Received",100.00,"FT26352L2HXK","Esmael Ali Yassin","Used","Received",5010.9,"smith7320","DEP-D5FF49BBE6","2026-12-18T16:37:34.751Z",null,"2026-12-18T16:37:21.053Z","CBE","Owner"],
+      ["cbe",1104,"Received",100.00,"FT2635222KFL","Samuel Mesfin Ayele","Used","Received",4910.9,"endefikadi","DEP-E18E19E022","2026-12-18T16:35:44.259Z",null,"2026-12-18T16:34:45.401Z","CBE","Owner"],
+      ["cbe",1103,"Transferred",200.00,"FT26352NKPZF","Bereket Bekele Kia","Payout_Verified","Transfer",4810.9,null,"WTH-CCE1C03D42","2026-12-18T16:33:46.918Z","1********0669","2026-12-18T16:33:35.397Z","CBE","Owner"],
+      ["cbe",1102,"Received",100.00,"FT26352JMC50","Mustefa Yasin Hayu","Used","Received",5010.9,"Mustafa yaasin Awqekala","DEP-233356A556","2026-12-18T16:30:03.663Z",null,"2026-12-18T16:24:07.659Z","CBE","Owner"],
+      ["cbe",1101,"Received",500.00,"FT263526R3Z3","Bereket Bekele Kia","Used","Received",4910.9,"Becky Man","DEP-586E8CF0B3","2026-12-18T16:16:16.371Z",null,"2026-12-18T16:12:23.211Z","CBE","Owner"],
+      ["cbe",1100,"Received",500.00,"FT26352F54HM","Tewodros Yadete Gegebsa","Used","Received",4410.9,"teddyyadete","DEP-7B22233CEA","2026-12-18T16:01:27.631Z",null,"2026-12-18T16:00:18.689Z","CBE","Owner"],
+      ["cbe",1099,"Received",100.00,"FT263523WVX2","Birno Mekonenn Demssie","Used","Received",3910.9,"Bruno","DEP-5A156DE43B","2026-12-18T15:57:58.894Z",null,"2026-12-18T15:57:47.041Z","CBE","Owner"],
+      ["cbe",1098,"Transferred",1500.00,"FT26352RJ5M6","Elyas Abdurezak Eshetu","Sent_Locked","Transfer",1374.26,null,null,null,"1********1561","2026-12-18T15:45:54.975Z","CBE","Agent 2"],
+      ["cbe",1097,"Received",100.00,"FT26352ZXWFK","CBE Client","Used","Received",3810.9,"My 33","DEP-0B8F89B354","2026-12-18T15:04:49.089Z",null,"2026-12-18T15:04:00.801Z","CBE","Owner"],
+      ["cbe",1096,"Received",100.00,"FT26352VKFHT","Wogene Dara Esatu","Used","Received",3710.9,"Wegene18988371","DEP-30EA9E3D65","2026-12-18T14:45:48.797Z",null,"2026-12-18T14:45:46.445Z","CBE","Owner"],
+      ["cbe",1095,"Received",500.00,"FT26352TNTCX","Ekiram Seid Abdu","Unused","Received",2874.26,null,null,null,null,"2026-12-18T14:17:35.528Z","CBE","Agent 2"],
+      ["cbe",1094,"Received",100.00,"FT26352FBXY3","Sura Fikiru Kitila","Used","Received",3610.9,"Ahmed","DEP-3D03AD961C","2026-12-18T14:40:41.315Z",null,"2026-12-18T14:15:58.560Z","CBE","Owner"],
+      ["cbe",1093,"Received",100.00,"FT26352LW2B4","Ashenafi Zerihun Girma","Used","Received",3510.9,"Ashe","DEP-A082C779C7","2026-12-18T14:06:06.166Z",null,"2026-12-18T14:02:07.262Z","CBE","Owner"],
+
+      // ================= TELEBIRR (100 records: Dec 26 - Today Dec 27) =================
+      ["telebirr",2274,"Received",100.00,"DLR9952C6Z","Kamil Seyida","Unused","Received",8270.19,null,null,null,null,"2026-12-27T19:12:11.148Z","Telebirr","Owner"],
+      ["telebirr",2273,"Received",100.00,"DLR7951HVT","Muradu Dino","Unused","Received",8170.19,null,null,null,null,"2026-12-27T19:11:34.312Z","Telebirr","Owner"],
+      ["telebirr",2272,"Received",200.00,"DLR791FMCX","Abdurazak Mohemmed","Used","Received",8070.19,"Abdurazakmehamed","DEP-9A531CCE16","2026-12-27T18:03:18.197Z",null,"2026-12-27T17:58:18.711Z","Telebirr","Owner"],
+      ["telebirr",2271,"Received",100.00,"DLR691CLU8","Biniyam Ermiyas","Used","Received",7870.19,"Djwish2","DEP-938D3FF7AA","2026-12-27T17:56:56.367Z",null,"2026-12-27T17:56:49.554Z","Telebirr","Owner"],
+      ["telebirr",2270,"Transferred",1300.00,"DLR0915S16","Telebirr Client","Sent_Locked","Transfer",7770.19,null,null,null,null,"2026-12-27T17:53:31.465Z","Telebirr","Owner"],
+      ["telebirr",2269,"Received",100.00,"DLR88YFFQA","Abinet Zenebe","Used","Received",9076.19,"Abnetzene","DEP-5E0D9BF613","2026-12-27T17:14:55.906Z",null,"2026-12-27T17:13:10.615Z","Telebirr","Owner"],
+      ["telebirr",2268,"Received",100.00,"DLR28Y9QU0","Gudine Tolesa","Used","Received",8976.19,"Gudine Tolessa","DEP-813ABE846A","2026-12-27T17:50:05.431Z",null,"2026-12-27T17:13:09.857Z","Telebirr","Owner"],
+      ["telebirr",2267,"Transferred",200.00,"DLR88WLROG","ABERHAM MINALE","Payout_Verified","Transfer",8876.19,null,"WTH-1E8E3FFFFD","2026-12-27T16:39:12.135Z","2519****5524","2026-12-27T16:38:55.786Z","Telebirr","Owner"],
+      ["telebirr",2266,"Transferred",200.00,"DLR08WKCGW","fetudin mustefa","Payout_Verified","Transfer",9078.19,null,"WTH-72287BB47B","2026-12-27T16:38:34.098Z","2519****5901","2026-12-27T16:38:16.899Z","Telebirr","Owner"],
+      ["telebirr",2265,"Received",100.00,"DLR08VLNIY","Wegayehu Tsegaye","Used","Received",9280.19,"Meki Myko","DEP-A32699D864","2026-12-27T16:25:32.124Z",null,"2026-12-27T16:24:13.658Z","Telebirr","Owner"],
+      ["telebirr",2264,"Received",200.00,"DLR38V887B","Kamil Seyida","Used","Received",9180.19,"Kamil Sayidaa","DEP-E1AA0480AB","2026-12-27T16:26:52.516Z",null,"2026-12-27T16:18:49.073Z","Telebirr","Owner"],
+      ["telebirr",2263,"Received",150.00,"DLR48UIA62","Natnael Kidane","Used","Received",8980.19,"Natnael kidane","DEP-2802C62656","2026-12-27T16:34:38.147Z",null,"2026-12-27T16:08:52.268Z","Telebirr","Owner"],
+      ["telebirr",2262,"Transferred",150.00,"DLR98UE0DT","jemmale sied","Sent_Locked","Transfer",8830.19,null,null,null,"2519****4001","2026-12-27T16:07:15.478Z","Telebirr","Owner"],
+      ["telebirr",2261,"Received",100.00,"DLR28TWU08","Samuel Woldekidan","Used","Received",8982.19,"samikidi","DEP-7503AAC863","2026-12-27T16:00:42.903Z",null,"2026-12-27T16:00:22.388Z","Telebirr","Owner"],
+      ["telebirr",2260,"Received",100.00,"DLR28TCSVO","Kasehun Tadese","Used","Received",8882.19,"Abdicho Mom","DEP-8B5922CADE","2026-12-27T15:53:45.139Z",null,"2026-12-27T15:52:29.067Z","Telebirr","Owner"],
+      ["telebirr",2259,"Received",100.00,"DLR28TBWZW","Tilaye Belachew","Used","Received",8782.19,"Tzta Gebtu","DEP-590A5EB8FF","2026-12-27T15:52:58.046Z",null,"2026-12-27T15:52:09.995Z","Telebirr","Owner"],
+      ["telebirr",2258,"Received",101.00,"DLR68SJS26","Fami Adem","Used","Received",8682.19,"Fami boy","DEP-EC677A7F8B","2026-12-27T15:43:10.100Z",null,"2026-12-27T15:40:37.078Z","Telebirr","Owner"],
+      ["telebirr",2257,"Received",100.00,"DLR48QM8WI","Mohammed Teha","Used","Received",8581.19,"🔥Nafii Natii","DEP-8C43C4535B","2026-12-27T15:12:15.666Z",null,"2026-12-27T15:09:44.633Z","Telebirr","Owner"],
+      ["telebirr",2256,"Received",100.00,"DLR98QK4W9","Yosef Tafese","Used","Received",8481.19,"JOSY_IN_CHRIST","DEP-287DEEE63F","2026-12-27T15:09:37.910Z",null,"2026-12-27T15:08:53.359Z","Telebirr","Owner"],
+      ["telebirr",2255,"Received",100.00,"DLR98Q2EQN","Kenian Getahun","Used","Received",8381.19,"Ken Man","DEP-8EA651D70B","2026-12-27T15:03:04.278Z",null,"2026-12-27T15:00:58.632Z","Telebirr","Owner"],
+      ["telebirr",2254,"Received",100.00,"DLQ15YGBTB","tofik mahamd","Used","Received",null,"Toofiq_Aliyyi","DEP-43BE4805F4","2026-12-27T15:00:09.079Z",null,"2026-12-27T14:55:36.399Z","Telebirr","Owner"],
+      ["telebirr",2253,"Received",200.00,"DLR98P7UXV","Mesoud Nurhisen","Used","Received",8281.19,"bilal7203","DEP-8DE808D544","2026-12-27T14:48:16.824Z",null,"2026-12-27T14:47:04.439Z","Telebirr","Owner"],
+      ["telebirr",2252,"Received",500.00,"DLR68OQC2O","Haymanot Fikir","Used","Received",8081.19,"Bini Fikkir","DEP-726F85CB83","2026-12-27T14:42:23.383Z",null,"2026-12-27T14:39:02.044Z","Telebirr","Owner"],
+      ["telebirr",2251,"Received",100.00,"DLR68NQ5FO","kadir mahamd","Used","Received",7581.19,"Falme99","DEP-CB2660674F","2026-12-27T15:19:31.813Z",null,"2026-12-27T14:22:07.131Z","Telebirr","Owner"],
+      ["telebirr",2250,"Received",100.00,"DLR68NFBY0","Jibiril Abdulamid","Used","Received",7481.19,"Yarrraabb","DEP-8316B49E55","2026-12-27T14:18:00.815Z",null,"2026-12-27T14:17:03.496Z","Telebirr","Owner"],
+      ["telebirr",2249,"Received",100.00,"DLR58N41GN","Surael Tesfaye","Used","Received",7381.19,"surrael","DEP-2ED2B152E8","2026-12-27T14:12:43.952Z",null,"2026-12-27T14:11:37.545Z","Telebirr","Owner"],
+      ["telebirr",2248,"Received",100.00,"DLR48MOISO","Jibiril Abdulamid","Used","Received",7281.19,"Yarrraabb","DEP-B98E99259D","2026-12-27T14:04:49.982Z",null,"2026-12-27T14:04:14.129Z","Telebirr","Owner"],
+      ["telebirr",2247,"Received",200.00,"DLR38LZZGN","Selahadin Seid","Used","Received",7181.19,"Hssjjshwgb","DEP-4773DC78CF","2026-12-27T13:59:17.952Z",null,"2026-12-27T13:52:46.004Z","Telebirr","Owner"],
+      ["telebirr",2246,"Received",101.00,"DLR68LU51Q","Esimal Aduliha","Used","Received",6981.19,"Timberg45500","DEP-F67C9F6E06","2026-12-27T13:51:59.569Z",null,"2026-12-27T13:50:23.917Z","Telebirr","Owner"],
+      ["telebirr",2245,"Received",100.00,"DLR08KRM8A","Sultan Mohammed","Used","Received",6880.19,"Sultan mahomade","DEP-827B16471C","2026-12-27T13:38:35.580Z",null,"2026-12-27T13:31:51.150Z","Telebirr","Owner"],
+      ["telebirr",2244,"Received",100.00,"DLR68JGMEC","NAGO FIQADU","Used","Received",6780.19,"Henok","DEP-CFA8F4B591","2026-12-27T13:09:30.834Z",null,"2026-12-27T13:09:03.717Z","Telebirr","Owner"],
+      ["telebirr",2243,"Transferred",3450.00,"DLR28J3V0Q","Telebirr Client","Sent_Locked","Payment",6680.19,null,null,null,null,"2026-12-27T13:03:16.767Z","Telebirr","Owner"],
+      ["telebirr",2242,"Received",190.00,"DLR98IZO8L","Yabsra Beharu","Used","Received",10130.19,"yabsra26","DEP-6850378636","2026-12-27T13:01:08.759Z",null,"2026-12-27T13:00:42.014Z","Telebirr","Owner"],
+      ["telebirr",2241,"Received",100.00,"DLR98I1AO3","kasahun kefelegn","Used","Received",9940.19,"L❤","DEP-886C348A8F","2026-12-27T12:43:57.655Z",null,"2026-12-27T12:43:45.576Z","Telebirr","Owner"],
+      ["telebirr",2240,"Received",200.00,"DLR28HT6D4","Abdurazak Mohemmed","Used","Received",9840.19,"Abdurazakmehamed","DEP-29D8421949","2026-12-27T13:15:05.609Z",null,"2026-12-27T12:39:26.303Z","Telebirr","Owner"],
+      ["telebirr",2239,"Received",100.00,"DLR38HMXML","kasahun kefelegn","Used","Received",9640.19,"L❤","DEP-71501E9B49","2026-12-27T12:37:14.060Z",null,"2026-12-27T12:36:29.219Z","Telebirr","Owner"],
+      ["telebirr",2238,"Received",100.00,"DLR88HMOE8","Solomon Kebede","Used","Received",9540.19,"Sol -Solar","DEP-87D0A251DB","2026-12-27T12:44:45.362Z",null,"2026-12-27T12:36:23.770Z","Telebirr","Owner"],
+      ["telebirr",2237,"Received",150.00,"DLR08GWWHU","NAGO FIQADU","Used","Received",9440.19,"Henok","DEP-B72DA03F68","2026-12-27T12:24:15.163Z",null,"2026-12-27T12:23:34.683Z","Telebirr","Owner"],
+      ["telebirr",2236,"Received",100.00,"DLR08BAXOO","Gamechis Busa","Used","Received",9290.19,"Abba kayyo GB","DEP-B669ECA060","2026-12-27T11:26:05.629Z",null,"2026-12-27T10:53:28.248Z","Telebirr","Owner"],
+      ["telebirr",2235,"Transferred",300.00,"DLR88A334U","Tofik Mohammed","Sent_Locked","Transfer",9190.19,null,null,null,"2519****6162","2026-12-27T10:22:00.953Z","Telebirr","Owner"],
+      ["telebirr",2234,"Received",100.00,"DLR689QAVC","kasahun kefelegn","Used","Received",9492.19,"L❤","DEP-F317050604","2026-12-27T10:16:01.794Z",null,"2026-12-27T10:16:01.790Z","Telebirr","Owner"],
+      ["telebirr",2233,"Transferred",300.00,"DLR489JBBQ","Mubarek Mohammed","Sent_Locked","Transfer",9392.19,null,null,null,"2519****9660","2026-12-27T10:12:14.528Z","Telebirr","Owner"],
+      ["telebirr",2232,"Received",100.00,"DLR187BL1D","Arebu Ahmed","Used","Received",9694.19,"Arebu Ahmed","DEP-873364B010","2026-12-27T09:31:47.568Z",null,"2026-12-27T09:31:47.391Z","Telebirr","Owner"],
+      ["telebirr",2231,"Transferred",40.00,"DLR8840O2K","Telebirr Client","Sent_Locked","Transfer",9594.19,null,null,null,null,"2026-12-27T08:34:43.913Z","Telebirr","Owner"],
+      ["telebirr",2230,"Transferred",250.00,"DLR181FV3D","ENDRIS BIRU","Payout_Verified","Transfer",9635.19,null,"WTH-1B6BA63657","2026-12-27T07:44:11.004Z","2519****1788","2026-12-27T07:44:01.976Z","Telebirr","Owner"],
+      ["telebirr",2229,"Transferred",90.00,"DLR27Z1O3M","Abdu Mohammed","Sent_Locked","Transfer",9787.19,null,null,null,"2519****4078","2026-12-27T07:35:58.815Z","Telebirr","Owner"],
+      ["telebirr",2228,"Received",100.00,"DLR67QFIUU","Mubarik Gizaho","Unused","Received",9878.19,null,null,null,null,"2026-12-27T07:35:52.615Z","Telebirr","Owner"],
+      ["telebirr",2227,"Received",100.00,"DLR07Z6NT0","Mesfin Feye","Unused","Received",9887.19,null,null,null,null,"2026-12-27T07:35:31.537Z","Telebirr","Owner"],
+      ["telebirr",2226,"Received",100.00,"DLR57PDEX3","Aberaham Dajanee","Used","Received",9778.19,"YeEnatuLej","DEP-D3218530E8","2026-12-26T23:31:35.295Z",null,"2026-12-26T23:31:31.630Z","Telebirr","Owner"],
+      ["telebirr",2225,"Received",100.00,"DLR97P7SMF","ABERHAM MINALE","Used","Received",9678.19,"MinaleZerihun","DEP-B9B08EFA54","2026-12-26T23:10:09.444Z",null,"2026-12-26T23:09:23.885Z","Telebirr","Owner"],
+      ["telebirr",2224,"Received",100.00,"DLR67P7O0S","TEMESGEN TARECHA","Used","Received",9578.19,"Bedoshumi29","DEP-CFF44EEB90","2026-12-26T23:09:35.247Z",null,"2026-12-26T23:09:03.698Z","Telebirr","Owner"],
+      ["telebirr",2223,"Received",137.00,"DLR77P3DDB","Lidetu Teshome","Used","Received",9478.19,"Afomya","DEP-5BF73792EB","2026-12-26T22:54:02.957Z",null,"2026-12-26T22:53:46.706Z","Telebirr","Owner"],
+      ["telebirr",2222,"Received",200.00,"DLQ77NH6N1","Mohammed Teha","Used","Received",9341.19,"🔥Nafii Natii","DEP-D6C8BA20D0","2026-12-26T20:48:00.243Z",null,"2026-12-26T20:47:03.734Z","Telebirr","Owner"],
+      ["telebirr",2221,"Received",100.00,"DLQ87NGRK0","Badiri Aliyyi","Unused","Received",9141.19,null,null,null,null,"2026-12-26T20:47:03.008Z","Telebirr","Owner"],
+      ["telebirr",2220,"Received",100.00,"DLQ47LWOIW","Hamza Rais","Used","Received",9041.19,"Hamza","DEP-11A8B9DC03","2026-12-26T19:45:36.654Z",null,"2026-12-26T19:45:29.847Z","Telebirr","Owner"],
+      ["telebirr",2219,"Received",100.00,"DLQ57LT3AZ","Jibiril Abdulamid","Used","Received",8941.19,"Yarrraabb","DEP-218EBD5592","2026-12-26T19:41:11.928Z",null,"2026-12-26T19:40:31.712Z","Telebirr","Owner"],
+      ["telebirr",2218,"Received",100.00,"DLQ67LAQX4","gemechis busa","Used","Received",8841.19,"Abba kayyo GB","DEP-70D4B3F4F4","2026-12-26T19:27:00.775Z",null,"2026-12-26T19:26:26.217Z","Telebirr","Owner"],
+      ["telebirr",2217,"Received",100.00,"DLQ87KZJ66","Ezedin Endris","Used","Received",8741.19,"Mis Mak","DEP-AECDD5BCE4","2026-12-26T19:18:03.014Z",null,"2026-12-26T19:17:22.795Z","Telebirr","Owner"],
+      ["telebirr",2216,"Received",200.00,"DLQ97KU3PJ","Biniyam Ermiyas","Used","Received",8641.19,"Djwish2","DEP-B2B7D51765","2026-12-26T19:18:23.453Z",null,"2026-12-26T19:17:22.503Z","Telebirr","Owner"],
+      ["telebirr",2214,"Received",100.00,"DLQ47KFZHU","Kenian Getahun","Used","Received",8441.19,"Ken Man","DEP-A2CEDB4D49","2026-12-26T19:08:07.623Z",null,"2026-12-26T19:03:52.453Z","Telebirr","Owner"],
+      ["telebirr",2213,"Received",138.00,"DLQ87KF3Z8","Shafi Aliyi","Used","Received",8341.19,"Shafi Aliyi","DEP-E9A5B92DF7","2026-12-26T19:03:51.578Z",null,"2026-12-26T19:03:37.348Z","Telebirr","Owner"],
+      ["telebirr",2212,"Received",100.00,"DLQ37JYD8H","Abdulbasit Mohammednur","Used","Received",8203.19,"Bas","DEP-A59D3C05A2","2026-12-26T18:54:12.065Z",null,"2026-12-26T18:52:37.524Z","Telebirr","Owner"],
+      ["telebirr",2211,"Received",100.00,"DLQ97JVH2N","Hayder Abajihad","Used","Received",8103.19,"Abbajihadhayidar","DEP-2ABDC4976F","2026-12-26T18:54:09.657Z",null,"2026-12-26T18:51:28.652Z","Telebirr","Owner"],
+      ["telebirr",2210,"Received",200.00,"DLQ17IVRDZ","ENDRIS BIRU","Used","Received",8003.19,"ዱነጓ mother Mom","DEP-EEA3A262C9","2026-12-26T18:32:26.589Z",null,"2026-12-26T18:32:26.584Z","Telebirr","Owner"],
+      ["telebirr",2209,"Received",160.00,"DLQ77IAPG1","natinael manamno","Used","Received",7803.19,"Natiman130","DEP-0197217C6C","2026-12-26T18:22:24.259Z",null,"2026-12-26T18:22:24.253Z","Telebirr","Owner"],
+      ["telebirr",2208,"Received",100.00,"DLQ87I02BU","gemechis busa","Used","Received",7643.19,"Abba kayyo GB","DEP-E4BD37A509","2026-12-26T18:17:13.648Z",null,"2026-12-26T18:15:17.833Z","Telebirr","Owner"],
+      ["telebirr",2207,"Received",140.00,"DLQ67GGNDG","Fetiya Kemal","Used","Received",7543.19,"musba Fetiya Kemal","DEP-0B3DCA7D0C","2026-12-26T17:50:07.956Z",null,"2026-12-26T17:49:38.544Z","Telebirr","Owner"],
+      ["telebirr",2206,"Received",100.00,"DLQ87FO8KO","Mesfin Eshetu","Used","Received",7403.19,"Benja","DEP-5E5C07511C","2026-12-26T17:37:54.338Z",null,"2026-12-26T17:37:10.326Z","Telebirr","Owner"],
+      ["telebirr",2205,"Received",300.00,"DLQ47FIT50","sosina desta","Used","Received",7303.19,"62","DEP-D5DE63EF5C","2026-12-26T17:38:24.134Z",null,"2026-12-26T17:34:48.103Z","Telebirr","Owner"],
+      ["telebirr",2204,"Received",100.00,"DLQ07F44B4","wase araga","Used","Received",7003.19,"Tsi Ematy","DEP-F35CC25485","2026-12-26T17:29:18.381Z",null,"2026-12-26T17:29:00.405Z","Telebirr","Owner"],
+      ["telebirr",2203,"Received",100.00,"DLQ27ELULO","Mehari Bekalu","Used","Received",6903.19,"Arkiledis","DEP-226E9F8EAB","2026-12-26T17:21:59.073Z",null,"2026-12-26T17:21:41.476Z","Telebirr","Owner"],
+      ["telebirr",2202,"Received",100.00,"DLQ97EB3VX","Fami Adem","Used","Received",6803.19,"Fami boy","DEP-23E73C6CA3","2026-12-26T17:19:44.902Z",null,"2026-12-26T17:17:28.407Z","Telebirr","Owner"],
+      ["telebirr",2201,"Received",100.00,"DLQ27DU2UA","gemechis busa","Used","Received",6703.19,"Abba kayyo GB","DEP-748EDDFB2D","2026-12-26T17:11:01.988Z",null,"2026-12-26T17:10:56.805Z","Telebirr","Owner"],
+      ["telebirr",2200,"Received",100.00,"DLQ37CRVHT","Yohanis Wolde","Used","Received",6603.19,"Evereting","DEP-19F519BA31","2026-12-26T16:57:02.736Z",null,"2026-12-26T16:55:58.937Z","Telebirr","Owner"],
+      ["telebirr",2199,"Transferred",45.00,"DLQ07CIP3U","Telebirr Client","Sent_Locked","Transfer",6503.19,null,null,null,null,"2026-12-26T16:52:17.231Z","Telebirr","Owner"],
+      ["telebirr",2198,"Received",100.00,"DLQ17BXMPX","Alamudin Adem","Used","Received",6549.19,"Alamudin","DEP-A2324CAB5A","2026-12-26T16:45:54.392Z",null,"2026-12-26T16:43:46.767Z","Telebirr","Owner"],
+      ["telebirr",2197,"Received",400.00,"DLQ87BPYG0","Nuredin Helil","Used","Received",6449.19,"duck7828","DEP-F61A4143E2","2026-12-26T17:16:12.670Z",null,"2026-12-26T16:40:50.986Z","Telebirr","Owner"],
+      ["telebirr",2196,"Transferred",500.00,"DLQ279X8A0","kedimudin umer","Sent_Locked","Transfer",6049.19,null,null,null,"2519****8851","2026-12-26T16:15:57.807Z","Telebirr","Owner"],
+      ["telebirr",2195,"Received",100.00,"DLQ079BOS6","Hiwet Zelalem","Used","Received",6551.19,"Ab","DEP-579300211A","2026-12-26T16:08:58.080Z",null,"2026-12-26T16:08:27.311Z","Telebirr","Owner"],
+      ["telebirr",2194,"Received",100.00,"DLQ479057G","Ashebir Abera","Used","Received",6451.19,"Ashlitil","DEP-F40E1D8327","2026-12-26T16:06:27.159Z",null,"2026-12-26T16:03:28.483Z","Telebirr","Owner"],
+      ["telebirr",2193,"Received",100.00,"DLQ178YJNF","gemechis busa","Used","Received",6351.19,"Abba kayyo GB","DEP-08F0A5CEAC","2026-12-26T16:12:42.020Z",null,"2026-12-26T16:02:58.668Z","Telebirr","Owner"],
+      ["telebirr",2192,"Received",100.00,"DLQ078ET8O","Ashebir Abera","Used","Received",6251.19,"Ashlitil","DEP-36B03D443B","2026-12-26T15:56:13.309Z",null,"2026-12-26T15:55:36.065Z","Telebirr","Owner"],
+      ["telebirr",2191,"Received",108.00,"DLQ777K54T","John Solomon","Used","Received",6151.19,"Jøhny Jobe","DEP-996A33A54F","2026-12-26T15:45:02.679Z",null,"2026-12-26T15:44:02.912Z","Telebirr","Owner"],
+      ["telebirr",2190,"Received",100.00,"DLQ276ISTY","Milkeso Hussen","Unused","Received",6043.19,null,null,null,null,"2026-12-26T15:29:12.657Z","Telebirr","Owner"],
+      ["telebirr",2189,"Received",110.00,"DLQ9767D79","EYOB MENGISTU","Used","Received",5943.19,"Yohana Yoh","DEP-634B566659","2026-12-26T15:26:59.713Z",null,"2026-12-26T15:24:55.635Z","Telebirr","Owner"],
+      ["telebirr",2188,"Received",300.00,"DLQ474XDNE","Kalkidan Haimanot","Used","Received",5833.19,"Robabroo","DEP-9D69C66680","2026-12-26T15:06:02.914Z",null,"2026-12-26T15:05:49.160Z","Telebirr","Owner"],
+      ["telebirr",2187,"Received",100.00,"DLQ974Q1E7","Osman Mekonin","Used","Received",5533.19,"Sa911_61","DEP-9D74AA3FAC","2026-12-26T15:03:23.376Z",null,"2026-12-26T15:02:52.736Z","Telebirr","Owner"],
+      ["telebirr",2186,"Received",490.00,"DLQ673Y6AG","Hussen Endris","Used","Received",5433.19,"teyemlove1@gmail.com popolive","DEP-8F92BD5AF4","2026-12-26T14:54:01.362Z",null,"2026-12-26T14:51:37.738Z","Telebirr","Owner"],
+      ["telebirr",2185,"Received",125.00,"DLQ972S4BH","Eyob Mengistu","Used","Received",4943.19,"Yohana Yoh","DEP-A823D9BEFE","2026-12-26T14:35:40.325Z",null,"2026-12-26T14:34:38.372Z","Telebirr","Owner"],
+      ["telebirr",2184,"Received",100.00,"DLQ072O7YG","Mifitah Ermias","Used","Received",4818.19,"Buta Ye Aminkse","DEP-619612A953","2026-12-26T14:33:43.135Z",null,"2026-12-26T14:33:03.976Z","Telebirr","Owner"],
+      ["telebirr",2183,"Received",100.00,"DLQ972BTYB","Mifitah Ermias","Used","Received",4718.19,"Buta Ye Aminkse","DEP-654B23492F","2026-12-26T14:28:28.843Z",null,"2026-12-26T14:28:05.899Z","Telebirr","Owner"],
+      ["telebirr",2182,"Received",100.00,"DLQ1723S7J","Eyob Mengistu","Used","Received",4618.19,"Yohana Yoh","DEP-142DA730D4","2026-12-26T14:26:40.258Z",null,"2026-12-26T14:24:49.706Z","Telebirr","Owner"],
+      ["telebirr",2181,"Received",100.00,"DLQ471JDNQ","Mifitah Ermias","Used","Received",4518.19,"Buta Ye Aminkse","DEP-BE529F75DE","2026-12-26T14:16:15.866Z",null,"2026-12-26T14:15:59.864Z","Telebirr","Owner"],
+      ["telebirr",2180,"Received",100.00,"DLQ871IWHI","Mohammed Alim","Used","Received",4418.19,"ሸበላው ነኝ","DEP-D3AFE0D7D4","2026-12-26T14:16:22.786Z",null,"2026-12-26T14:15:57.138Z","Telebirr","Owner"],
+      ["telebirr",2179,"Received",120.00,"DLQ371AWV7","Eyob Mengistu","Used","Received",4318.19,"Yohana Yoh","DEP-074EEE5FD4","2026-12-26T14:13:48.712Z",null,"2026-12-26T14:12:35.714Z","Telebirr","Owner"],
+      ["telebirr",2178,"Received",1000.00,"DLQ070Z66Q","Hussen Endris","Used","Received",4198.19,"teyemlove1@gmail.com popolive","DEP-BFB9F32986","2026-12-26T14:22:01.100Z",null,"2026-12-26T14:07:19.571Z","Telebirr","Owner"],
+      ["telebirr",2177,"Received",100.00,"DLQ070PPP8","NAGO FIQADU","Used","Received",3198.19,"Henok","DEP-56406AE2A2","2026-12-26T14:03:35.963Z",null,"2026-12-26T14:03:20.045Z","Telebirr","Owner"],
+      ["telebirr",2176,"Received",100.00,"DLQ470O5IU","Mifitah Ermias","Used","Received",3098.19,"Buta Ye Aminkse","DEP-71C95694A3","2026-12-26T14:02:51.226Z",null,"2026-12-26T14:02:32.667Z","Telebirr","Owner"],
+      ["telebirr",2175,"Received",200.00,"DLQ270JD7Q","Sadem Husen","Used","Received",2998.19,"78 74","DEP-2E698C6EB4","2026-12-26T14:02:44.638Z",null,"2026-12-26T14:00:31.735Z","Telebirr","Owner"],
+      ["telebirr",2174,"Received",100.00,"DLQ770JGJ1","Kenian Getahun","Used","Received",2798.19,"Ken Man","DEP-C49793FF55","2026-12-26T14:02:32.804Z",null,"2026-12-26T14:00:30.261Z","Telebirr","Owner"]
+    ];
+
+    const records = RAW_DATA.map(r => {
+      const [source, id, tx_type, amount, ref_no, sender_name, status, category, balance, claimed_by, claimed_txn_id, claimed_at, recipient_account, created_at, bank, agent] = r;
+      const dateStr = created_at.slice(0, 10);
+      let role = "UNCLAIMED";
+      if (tx_type === "Failed") role = "FAILED";
+      else if (tx_type === "Transferred") role = "TRANSFER";
+      else if (claimed_by !== null) role = "ADD_FUND";
+      return { source, id, tx_type, amount, ref_no, sender_name, status, category, balance, claimed_by, claimed_txn_id, claimed_at, recipient_account, created_at, dateStr, bank, agent, role };
+    });
+
+    const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    let liveOrders = [];
+
+    function fmtDay12(iso) {
+      if (!iso) return { dayName: "—", dayLine: "—", time12: "—", short: "—" };
+      const [dPart, tPartRaw] = iso.split("T");
+      const [y, m, d] = dPart.split("-").map(Number);
+      const [hh, mm, ssRaw] = tPartRaw.replace("Z", "").split(":");
+      const ss = ssRaw.split(".")[0];
+      const u = new Date(Date.UTC(y, m - 1, d));
+      const dayName = DAYS[u.getUTCDay()];
+      const mon = MONTHS[m - 1];
+      let h = parseInt(hh, 10);
+      const ap = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return {
+        dayName,
+        dayLine: `${dayName}, ${mon} ${d}, ${y}`,
+        time12: `${h}:${mm}:${ss} ${ap}`,
+        short: `${dayName.slice(0,3)}, ${mon} ${d} • ${h}:${mm} ${ap}`
+      };
+    }
+
+    function fmtMsDay12(ms) {
+      const iso = new Date(ms).toISOString();
+      return fmtDay12(iso);
+    }
+
+    const fmtETB = n => Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const esc = s => s == null ? "" : String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+    function statusBadge(r) {
+      if (r.role === "FAILED") return `<span class="badge badge-failed">❌ FAILED (Auto-Verify)</span>`;
+      if (r.role === "ADD_FUND") return `<span class="badge badge-used">📚 Book Add-Fund (Used)</span>`;
+      if (r.role === "UNCLAIMED") return `<span class="badge badge-unused">⏳ Unclaimed (Unused)</span>`;
+      if (r.status === "Payout_Verified") return `<span class="badge badge-payout">💸 Payout Verified</span>`;
+      return `<span class="badge badge-locked">🔒 Transfer Locked</span>`;
+    }
+
+    function renderKPIs() {
+      const cbeIn = records.filter(r => r.bank === "CBE" && r.tx_type === "Received");
+      const teleIn = records.filter(r => r.bank === "Telebirr" && r.tx_type === "Received");
+      const claimed = records.filter(r => r.role === "ADD_FUND");
+      const failed = records.filter(r => r.role === "FAILED");
+      const transfers = records.filter(r => r.role === "TRANSFER");
+
+      const cbeTotal = cbeIn.reduce((s, r) => s + r.amount, 0);
+      const teleTotal = teleIn.reduce((s, r) => s + r.amount, 0);
+      const claimedTotal = claimed.reduce((s, r) => s + r.amount, 0);
+      const failedTotal = failed.reduce((s, r) => s + r.amount, 0);
+      const outTotal = transfers.reduce((s, r) => s + r.amount, 0);
+
+      document.getElementById("headerCountPill").textContent = `${records.length} Records (Dec 18–27)`;
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Total Confirmed Revenue (CBE + Telebirr)</div>
+          <div class="kpi-value">${fmtETB(cbeTotal + teleTotal)} ETB</div>
+          <div class="kpi-sub">${cbeIn.length + teleIn.length} incoming payments • Net: ${fmtETB(cbeTotal + teleTotal - outTotal)} ETB</div>
+        </div>
+        <div class="kpi-card cbe">
+          <div class="kpi-label">CBE Book Store Revenue (Dec 18–26)</div>
+          <div class="kpi-value">${fmtETB(cbeTotal)} ETB</div>
+          <div class="kpi-sub">${cbeIn.length} CBE receipts • ${cbeIn.filter(x => x.role === "ADD_FUND").length} Add-Funds</div>
+        </div>
+        <div class="kpi-card tele">
+          <div class="kpi-label">Telebirr Book Store Revenue (Dec 26–27)</div>
+          <div class="kpi-value">${fmtETB(teleTotal)} ETB</div>
+          <div class="kpi-sub">${teleIn.length} Telebirr receipts • ${teleIn.filter(x => x.role === "ADD_FUND").length} Add-Funds</div>
+        </div>
+        <div class="kpi-card warn">
+          <div class="kpi-label">Confirmed Add-Funds (Claimed By)</div>
+          <div class="kpi-value">${fmtETB(claimedTotal)} ETB</div>
+          <div class="kpi-sub">${claimed.length} successful claims • ${new Set(claimed.map(x => x.claimed_by)).size} customers</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">Yya793 Failed Attempts (Dec 20)</div>
+          <div class="kpi-value">${fmtETB(failedTotal)} ETB</div>
+          <div class="kpi-sub">${failed.length} FAILED (Auto-Verify) • Excluded from revenue</div>
+        </div>
+      `;
+    }
+
+    function initFilters() {
+      const dates = [...new Set(records.map(r => r.dateStr))].sort().reverse();
+      const sel = document.getElementById("dateFilter");
+      dates.forEach(d => {
+        const dt = fmtDay12(d + "T00:00:00Z");
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = `${dt.dayLine} (${records.filter(r => r.dateStr === d).length})`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function getFiltered() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const d = document.getElementById("dateFilter").value;
+      const b = document.getElementById("bankFilter").value;
+      const t = document.getElementById("typeFilter").value;
+      const s = document.getElementById("sortFilter").value;
+
+      let list = records.filter(r => {
+        if (d !== "ALL" && r.dateStr !== d) return false;
+        if (b !== "ALL" && r.bank !== b) return false;
+        if (t !== "ALL" && r.role !== t) return false;
+        if (q) {
+          const hay = [r.id, r.claimed_by, r.sender_name, r.ref_no, r.claimed_txn_id, r.bank].filter(Boolean).join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (s === "DESC") list.sort((a, b) => b.created_at.localeCompare(a.created_at));
+      else if (s === "ASC") list.sort((a, b) => a.created_at.localeCompare(b.created_at));
+      else if (s === "AMT_DESC") list.sort((a, b) => b.amount - a.amount);
+      return list;
+    }
+
+    function renderAllTable() {
+      const list = getFiltered();
+      document.getElementById("filteredLabel").textContent = `Showing ${list.length} of ${records.length}`;
+      const body = document.getElementById("txBody");
+      if (!list.length) {
+        body.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:28px;color:#64748b;">No matching records.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = list.map((r, i) => {
+        const dt = fmtDay12(r.created_at);
+        const cdt = r.claimed_at ? fmtDay12(r.claimed_at) : null;
+        const amtCls = r.role === "FAILED" ? "amt-fail" : r.tx_type === "Transferred" ? "amt-out" : "amt-in";
+        const amtSign = r.role === "FAILED" ? "✕ " : r.tx_type === "Transferred" ? "- " : "+ ";
+        const bankCls = r.bank === "CBE" ? "bank-cbe" : "bank-tele";
+
+        return `
+          <tr class="${r.role === 'FAILED' ? 'row-failed' : ''}" onclick="openModal('${r.source}', ${r.id})">
+            <td class="mono" style="color:#64748b;">${i + 1}<br><small>#${r.id}</small></td>
+            <td>
+              <div class="time-day">${dt.dayLine}</div>
+              <div class="time-12h">🕒 ${dt.time12}</div>
+              ${cdt ? `<div class="time-sub">Claimed: ${cdt.short}</div>` : ""}
+            </td>
+            <td>${statusBadge(r)}</td>
+            <td>${r.claimed_by ? `<span class="fund-user">👤 ${esc(r.claimed_by)}</span>` : '<span style="color:#94a3b8;">—</span>'}</td>
+            <td>
+              <strong>${esc(r.sender_name)}</strong>
+              ${r.recipient_account ? `<div class="mono" style="font-size:11px;color:#64748b;">Acct: ${esc(r.recipient_account)}</div>` : ""}
+            </td>
+            <td><span class="${bankCls}">${esc(r.bank)}</span></td>
+            <td class="mono">
+              <div>${r.ref_no ? esc(r.ref_no) : '<span style="color:#b91c1c;font-weight:700;">No Ref</span>'}</div>
+              ${r.claimed_txn_id ? `<div style="color:${r.role === 'FAILED' ? '#b91c1c' : '#0c6b52'};font-size:11px;">${esc(r.claimed_txn_id)}</div>` : ""}
+            </td>
+            <td class="${amtCls}">${amtSign}${fmtETB(r.amount)}</td>
+            <td class="mono">${r.balance != null ? fmtETB(r.balance) : "—"}</td>
+          </tr>`;
+      }).join("");
+    }
+
+    function renderFailedTab() {
+      const fails = records.filter(r => r.role === "FAILED").sort((a, b) => b.created_at.localeCompare(a.created_at));
+      document.getElementById("failedBody").innerHTML = fails.map((r, i) => {
+        const dt = fmtDay12(r.created_at);
+        return `
+          <tr class="row-failed" onclick="openModal('${r.source}', ${r.id})">
+            <td class="mono">${i + 1}</td>
+            <td><div class="time-day">${dt.dayLine}</div><div class="time-12h">🕒 ${dt.time12}</div></td>
+            <td><span class="fund-user">👤 ${esc(r.claimed_by)}</span></td>
+            <td><span class="bank-cbe">CBE</span></td>
+            <td class="mono">${esc(r.claimed_txn_id)}</td>
+            <td class="mono" style="color:#b91c1c;font-weight:700;">No Ref</td>
+            <td class="amt-fail">${fmtETB(r.amount)} ETB</td>
+            <td><span class="badge badge-failed">❌ FAILED (Auto-Verify)</span></td>
+          </tr>`;
+      }).join("");
+    }
+
+    function renderCustomersTab() {
+      const map = new Map();
+      records.filter(r => r.role === "ADD_FUND" || r.role === "FAILED").forEach(r => {
+        const k = r.claimed_by;
+        if (!map.has(k)) map.set(k, { name: k, total: 0, okCount: 0, failCount: 0, banks: new Set(), lastAt: r.created_at });
+        const e = map.get(k);
+        if (r.role === "ADD_FUND") { e.total += r.amount; e.okCount += 1; }
+        else e.failCount += 1;
+        e.banks.add(r.bank);
+        if (r.created_at > e.lastAt) e.lastAt = r.created_at;
+      });
+      const list = [...map.values()].sort((a, b) => b.total - a.total);
+      document.getElementById("custCountLabel").textContent = `${list.length} Unique Customers`;
+
+      document.getElementById("custBody").innerHTML = list.map((c, i) => {
+        const dt = fmtDay12(c.lastAt);
+        const bankTags = [...c.banks].map(b => `<span class="${b === 'CBE' ? 'bank-cbe' : 'bank-tele'}">${b}</span>`).join(" ");
+        return `
+          <tr>
+            <td class="mono">#${i + 1}</td>
+            <td><span class="fund-user">👤 ${esc(c.name)}</span></td>
+            <td class="amt-in">${fmtETB(c.total)} ETB</td>
+            <td class="mono">${c.okCount}</td>
+            <td class="mono">${c.failCount ? `<span class="badge badge-failed">${c.failCount} failed</span>` : "0"}</td>
+            <td>${bankTags}</td>
+            <td><div class="time-day">${dt.dayLine}</div><div class="time-12h">🕒 ${dt.time12}</div></td>
+          </tr>`;
+      }).join("");
+    }
+
+    function renderDailyAndChannels() {
+      const dMap = new Map();
+      records.filter(r => r.role !== "FAILED").forEach(r => {
+        if (!dMap.has(r.dateStr)) dMap.set(r.dateStr, { date: r.dateStr, cbe: 0, tele: 0, out: 0, cnt: 0 });
+        const d = dMap.get(r.dateStr);
+        d.cnt++;
+        if (r.tx_type === "Received") {
+          if (r.bank === "CBE") d.cbe += r.amount; else d.tele += r.amount;
+        } else d.out += r.amount;
+      });
+      const dArr = [...dMap.values()].sort((a, b) => b.date.localeCompare(a.date));
+      const maxD = Math.max(...dArr.map(d => d.cbe + d.tele), 1);
+
+      document.getElementById("dailyList").innerHTML = dArr.map(d => {
+        const tot = d.cbe + d.tele;
+        const dt = fmtDay12(d.date + "T00:00:00Z");
+        return `
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;">
+              <strong>${dt.dayLine}</strong>
+              <span class="amt-in">+${fmtETB(tot)} ETB</span>
+            </div>
+            <div style="font-size:11.5px;color:#64748b;display:flex;justify-content:space-between;margin-top:2px;">
+              <span>CBE: ${fmtETB(d.cbe)} • Telebirr: ${fmtETB(d.tele)}</span>
+              <span>${d.cnt} txns • Out: -${fmtETB(d.out)}</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round((tot / maxD) * 100)}%"></div></div>
+          </div>`;
+      }).join("");
+
+      const cMap = new Map([["CBE", { inAmt: 0, outAmt: 0, cnt: 0 }], ["Telebirr", { inAmt: 0, outAmt: 0, cnt: 0 }]]);
+      records.filter(r => r.role !== "FAILED").forEach(r => {
+        const c = cMap.get(r.bank);
+        c.cnt++;
+        if (r.tx_type === "Received") c.inAmt += r.amount; else c.outAmt += r.amount;
+      });
+      const maxC = Math.max(cMap.get("CBE").inAmt, cMap.get("Telebirr").inAmt, 1);
+
+      document.getElementById("channelList").innerHTML = ["CBE", "Telebirr"].map(b => {
+        const c = cMap.get(b);
+        return `
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="${b === 'CBE' ? 'bank-cbe' : 'bank-tele'}">${b}</span>
+              <span class="amt-in">+${fmtETB(c.inAmt)} ETB</span>
+            </div>
+            <div style="font-size:12px;color:#64748b;display:flex;justify-content:space-between;margin-top:4px;">
+              <span>${c.cnt} transactions</span>
+              <span>Outflows: -${fmtETB(c.outAmt)} ETB</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round((c.inAmt / maxC) * 100)}%"></div></div>
+          </div>`;
+      }).join("");
+    }
+
+    async function syncLiveOrders() {
+      const key = document.getElementById("adminKeyInput").value.trim();
+      const status = document.getElementById("syncStatus");
+      if (!key) { status.textContent = "Please enter ADMIN_KEY"; return; }
+      status.textContent = "Loading...";
+      try {
+        const r = await fetch("/api/transactions", { method: "POST", headers: { "x-admin-key": key, "Content-Type": "application/json" }, body: "{}" });
+        if (!r.ok) { status.textContent = "Unauthorized / Error " + r.status; return; }
+        const data = await r.json();
+        liveOrders = data.orders || [];
+        document.getElementById("liveTabBtn").hidden = false;
+        status.textContent = `✅ Loaded ${liveOrders.length} live DB records`;
+        renderLiveOrders();
+      } catch (e) {
+        status.textContent = "Server not connected (offline mode)";
+      }
+    }
+
+    function renderLiveOrders() {
+      const bookSales = liveOrders.filter(o => o.bookId);
+      const cbeBooks = bookSales.filter(o => o.method === "cbe");
+      const teleBooks = bookSales.filter(o => o.method === "telebirr");
+      document.getElementById("liveSummaryLabel").textContent =
+        `Total Book Orders: ${bookSales.length} (CBE: ${cbeBooks.length}, Telebirr: ${teleBooks.length})`;
+
+      document.getElementById("liveBody").innerHTML = liveOrders.map((o, i) => {
+        const dt = o.at ? fmtMsDay12(o.at) : { dayLine: "—", time12: "—" };
+        const mBadge = o.method === "cbe" ? `<span class="bank-cbe">CBE</span>` : o.method === "telebirr" ? `<span class="bank-tele">Telebirr</span>` : `<span class="badge badge-locked">${esc(o.method)}</span>`;
+        return `
+          <tr>
+            <td class="mono">${i + 1}</td>
+            <td><div class="time-day">${dt.dayLine}</div><div class="time-12h">🕒 ${dt.time12}</div></td>
+            <td><span class="badge badge-book">${o.bookId ? "📘" : "💰"} ${esc(o.title)}</span></td>
+            <td>${esc(o.user || String(o.uid))}</td>
+            <td>${mBadge}</td>
+            <td class="mono">${esc(o.txid || "Wallet")}</td>
+            <td class="amt-in">${fmtETB(o.price || 0)} ETB</td>
+          </tr>`;
+      }).join("");
+    }
+
+    function openModal(source, id) {
+      const r = records.find(x => x.source === source && x.id === id);
+      if (!r) return;
+      const dt = fmtDay12(r.created_at);
+      const cdt = r.claimed_at ? fmtDay12(r.claimed_at) : null;
+      document.getElementById("modalTitle").textContent = `Aymen Book Store • ${r.bank} #${r.id}`;
+      document.getElementById("modalBody").innerHTML = `
+        <div class="detail-box full"><small>Status</small>${statusBadge(r)}</div>
+        <div class="detail-box"><small>Username (Claimed By)</small><strong>${r.claimed_by ? esc(r.claimed_by) : "—"}</strong></div>
+        <div class="detail-box"><small>Payer / Party</small><strong>${esc(r.sender_name)}</strong></div>
+        <div class="detail-box"><small>Amount (ETB)</small><strong>${fmtETB(r.amount)} ETB</strong></div>
+        <div class="detail-box"><small>Balance After</small><span class="mono">${r.balance != null ? fmtETB(r.balance) + " ETB" : "—"}</span></div>
+        <div class="detail-box"><small>Day &amp; 12-Hr Time</small>${dt.dayLine}<br><strong>${dt.time12}</strong></div>
+        <div class="detail-box"><small>Claimed Time</small>${cdt ? `${cdt.dayLine}<br><strong>${cdt.time12}</strong>` : "—"}</div>
+        <div class="detail-box"><small>Reference No</small><span class="mono">${r.ref_no ? esc(r.ref_no) : "No Ref"}</span></div>
+        <div class="detail-box"><small>DEP / WTH ID</small><span class="mono">${r.claimed_txn_id ? esc(r.claimed_txn_id) : "—"}</span></div>
+      `;
+      document.getElementById("txModal").classList.add("open");
+    }
+
+    function closeModal() { document.getElementById("txModal").classList.remove("open"); }
+
+    function exportCSV() {
+      const list = getFiltered();
+      const headers = ["ID","Day","Date","12Hr_Time","Status","Role","Username","Payer","Bank","Ref_No","DEP_WTH_ID","Amount_ETB","Balance_ETB"];
+      const rows = list.map(r => {
+        const dt = fmtDay12(r.created_at);
+        return [r.id, dt.dayName, r.dateStr, dt.time12, r.status, r.role, r.claimed_by || "", r.sender_name, r.bank, r.ref_no || "No Ref", r.claimed_txn_id || "", r.amount.toFixed(2), r.balance != null ? r.balance.toFixed(2) : ""]
+          .map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
+      });
+      const blob = new Blob(["\uFEFF" + [headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "aymen-bookstore-cbe-telebirr-dec27.csv";
+      a.click();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["all", "failed", "customers", "daily", "live"].forEach(id => {
+          document.getElementById("tab-" + id).classList.toggle("hidden", id !== target);
+        });
+      });
+    });
+
+    ["searchInput", "dateFilter", "bankFilter", "typeFilter", "sortFilter"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderAllTable);
+      document.getElementById(id).addEventListener("change", renderAllTable);
+    });
+
+    renderKPIs();
+    initFilters();
+    renderAllTable();
+    renderFailedTab();
+    renderCustomersTab();
+    renderDailyAndChannels();
+  </script>
+</body>
+</html>
