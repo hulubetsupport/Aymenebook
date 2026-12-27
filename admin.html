@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="am"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aymen Book Store — ግብይቶች</title>
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#14231f;--mute:#5d6e69;--green:#0f6b52}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a17;--card:#182622;--ink:#e8f0ed;--mute:#93a6a0}}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:14px;max-width:640px;margin:auto}
+h1{font-size:19px;margin-bottom:10px}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid #8884;border-radius:8px;padding:10px;width:100%;margin-bottom:8px}
+button{background:var(--green);color:#fff;border:0}
+.sum{display:flex;gap:8px;margin-bottom:8px}
+.sum div,li{background:var(--card);border-radius:10px;padding:10px}
+.sum div{flex:1}.sum b{display:block;font-size:20px}
+ul{list-style:none;padding:0}li{margin-bottom:8px;overflow-wrap:anywhere}
+.row{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+small{color:var(--mute);display:block}
+[hidden]{display:none!important}
+</style></head><body>
+<h1>ግብይቶች</h1>
+<section id="login">
+  <input id="key" type="password" placeholder="Admin key">
+  <button id="in">ግባ</button><p id="msg"></p>
+</section>
+<main id="app" hidden>
+  <div class="sum"><div>ዛሬ<b id="today"></b></div><div>ጠቅላላ<b id="all"></b></div></div>
+  <input id="q" type="search" placeholder="ፈልግ: Txn ID, መጽሐፍ, ተጠቃሚ">
+  <select id="m"><option value="">ሁሉም የክፍያ መንገዶች</option><option value="telebirr">Telebirr</option><option value="cbe">CBE</option><option value="ebirr">E-Birr</option><option value="cbebirr">CBE Birr</option><option value="mpesa">M-Pesa</option></select>
+  <button id="re">🔄 አድስ</button>
+  <ul id="list"></ul>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let orders = [], key = sessionStorage.getItem('k') || '';
+const total = a => `${a.reduce((n,o)=>n+o.price,0)} ETB (${a.length})`;
+function draw() {
+  const q = $('q').value.toLowerCase(), m = $('m').value;
+  $('all').textContent = total(orders);
+  $('today').textContent = total(orders.filter(o => new Date(o.at).toDateString() === new Date().toDateString()));
+  $('list').innerHTML = orders.filter(o => (!m || o.method===m) && [o.txid,o.title,o.user,o.uid].join(' ').toLowerCase().includes(q))
+    .map(o => `<li><div class="row"><span>${esc(o.title)}</span><span>${o.price} ETB</span></div>
+      <div>${esc(o.method)}: ${esc(o.txid)}</div>
+      <small>${esc(o.user ? '@'+o.user : 'ID')} (${o.uid}), ${new Date(o.at).toLocaleString()}</small></li>`).join('') || '<li>ግብይት የለም</li>';
+}
+async function load() {
+  try {
+    const r = await fetch('/api/transactions', {method:'POST', headers:{'x-admin-key':encodeURIComponent(key)}});
+    if (!r.ok) throw r.status;
+    orders = (await r.json()).orders;
+    sessionStorage.setItem('k', key);
+    $('login').hidden = true; $('app').hidden = false; draw();
+  } catch (e) { $('login').hidden = false; $('app').hidden = true; $('msg').textContent = e===401 ? 'Admin key ትክክል አይደለም' : 'Server አልተገኘም፣ እንደገና ይሞክሩ'; }
+}
+$('in').onclick = () => { key = $('key').value; load(); };
+$('re').onclick = load;
+$('q').oninput = $('m').onchange = draw;
+if (key) load();
+</script></body></html>
