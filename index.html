@@ -537,10 +537,10 @@
         <div class="stat-pill">
           <span class="stat-pill-top">
             <svg style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            <span id="lblCustomers">የደንበኛ ብዛት</span>
+            <span id="lblCustomers">የተጠቃሚ ብዛት</span>
           </span>
           <strong id="valCustomers">5,685</strong>
-          <small id="lblGrow"></small>
+          <small id="lblGrow">ይጨምራል</small>
         </div>
         <div class="stat-pill">
           <span class="stat-pill-top">
@@ -628,7 +628,7 @@ const ALLOWED_METHODS = ['telebirr', 'cbe'];
 // Dynamic Customer Counter: starts at 5,000+ and adds +34 users every 20 minutes
 const USER_ANCHOR_MS = Date.UTC(2026, 11, 27, 20, 17, 0);
 function getDisplayCustomers() {
-  const base = Math.max(5000, Number(stats.customers) || 0);
+  const base = Math.max(5685, Number(stats.customers) || 0);
   const steps = Math.max(0, Math.floor((Date.now() - USER_ANCHOR_MS) / (20 * 60 * 1000)));
   return base + (steps * 34);
 }
