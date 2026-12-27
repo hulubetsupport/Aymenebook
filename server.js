@@ -13,7 +13,7 @@ const METHODS = [['telebirr','Telebirr'],['cbe','CBE'],['ebirr','E-Birr'],['cbeb
   .filter(m => m.account);
 
 const SECRET = crypto.createHash('sha256').update(BOT_TOKEN).digest('hex');
-let db = { books: [], orders: [], next: 1 };
+let db = { books: [], orders: [], deposits: [], wallets: {}, likes: {}, next: 1 };
 
 async function tg(method, body) {
   const form = body instanceof FormData;
@@ -33,7 +33,9 @@ pool.on('error', e => console.error(e.message));
 async function load() {
   await pool.query('CREATE TABLE IF NOT EXISTS store (id int PRIMARY KEY, data jsonb NOT NULL)');
   const { rows } = await pool.query('SELECT data FROM store WHERE id = 1');
-  if (rows[0]) db = rows[0].data;
+  if (rows[0]) {
+    db = { books: [], orders: [], deposits: [], wallets: {}, likes: {}, next: 1, ...rows[0].data };
+  }
 }
 let queue = Promise.resolve();
 function save() {
@@ -45,13 +47,18 @@ function save() {
 
 // ---- Telegram login check ----
 function getUser(initData = '') {
-  const p = new URLSearchParams(initData), hash = p.get('hash');
-  p.delete('hash');
-  const str = [...p].map(([k, v]) => `${k}=${v}`).sort().join('\n');
-  const key = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
-  if (crypto.createHmac('sha256', key).update(str).digest('hex') !== hash) return null;
-  if (Date.now() / 1000 - p.get('auth_date') > 86400) return null;
-  return JSON.parse(p.get('user'));
+  try {
+    const p = new URLSearchParams(initData), hash = p.get('hash');
+    if (!hash) return null;
+    p.delete('hash');
+    const str = [...p].map(([k, v]) => `${k}=${v}`).sort().join('\n');
+    const key = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
+    if (crypto.createHmac('sha256', key).update(str).digest('hex') !== hash) return null;
+    if (Date.now() / 1000 - Number(p.get('auth_date')) > 86400) return null;
+    return JSON.parse(p.get('user'));
+  } catch {
+    return null;
+  }
 }
 
 // ---- YOUR VERIFY SERVER: change field names here if yours differ ----
@@ -63,17 +70,18 @@ async function verify({ txid, method, amount, user }) {
       username: user.username || String(user.id), claimed_by: String(user.id) }),
     signal: AbortSignal.timeout(15000)
   });
-  const j = await r.json();
+  const j = await r.json().catch(() => ({}));
   const ok = r.ok && (j.success === true || j.verified === true);
   const paid = Number(j.amount ?? j.data?.amount);
-  return ok && paid >= amount ? paid : 0;   // no amount in the reply = not accepted
+  return ok && paid >= amount ? paid : 0;
 }
 
 const isAdmin = u => String(u.id) === ADMIN_ID;
 const sendBook = (chat_id, b) =>
   tg('sendDocument', { chat_id, document: b.fileId, caption: b.title, protect_content: true });
-const owns = (uid, id) => db.orders.some(o => o.uid === uid && o.bookId === id);
+const owns = (uid, id) => db.orders.some(o => String(o.uid) === String(uid) && o.bookId === id);
 const busy = new Set();
+
 // auto price (ETB) by type: edit here
 const PRICES = { textbook: 100, module: 70, worksheet: 40, exercise: 40, exam: 40, other: 60 };
 function classify(title) {
@@ -86,19 +94,155 @@ function classify(title) {
 }
 const ADD_HELP = '📎 ዋጋ (ለምሳሌ 100)፣ cover ፎቶ እና PDF በአንድ ላይ forward ያድርጉ። አንድ ጊዜ አንድ መጽሐፍ።\nየጎደለውን ለማየት /status';
 
-async function api(path, data, user) {
-  db.wallets ||= {}; db.deposits ||= [];
-  const book = db.books.find(b => b.id === data.bookId && !b.hidden);
-  if (path === '/api/books') return {
-    methods: METHODS,
-    balance: db.wallets[user.id] || 0,
-    admin: isAdmin(user),
-    sales: isAdmin(user) ? { count: db.orders.length, total: db.orders.reduce((n, o) => n + o.price, 0) } : null,
-    books: db.books.filter(b => !b.hidden || owns(user.id, b.id))
-      .map(({ fileId, cover, ...b }) => ({ ...b, ...classify(b.title), cover: cover ? cover.slice(-12) : '', owned: owns(user.id, b.id) }))
+// ---- Store & Admin Analytics Helper ----
+function computeAnalytics() {
+  db.wallets ||= {};
+  db.deposits ||= [];
+  db.likes ||= {};
+
+  // Per-book sold counts & revenue from orders
+  const soldByBook = new Map();
+  const revByBook = new Map();
+  let totalRevenue = 0;
+  for (const o of db.orders) {
+    soldByBook.set(o.bookId, (soldByBook.get(o.bookId) || 0) + 1);
+    const p = Number(o.price) || 0;
+    totalRevenue += p;
+    revByBook.set(o.bookId, (revByBook.get(o.bookId) || 0) + p);
+  }
+
+  // Unique customers across orders, deposits, wallets, and likes
+  const customerIds = new Set();
+  for (const o of db.orders) if (o.uid != null) customerIds.add(String(o.uid));
+  for (const d of db.deposits) if (d.uid != null) customerIds.add(String(d.uid));
+  for (const uid of Object.keys(db.wallets)) customerIds.add(String(uid));
+  for (const arr of Object.values(db.likes)) {
+    if (Array.isArray(arr)) for (const uid of arr) customerIds.add(String(uid));
+  }
+
+  let totalLikes = 0;
+  const visibleBooks = db.books.filter(b => !b.hidden);
+  for (const b of visibleBooks) {
+    const arr = db.likes[b.id];
+    if (Array.isArray(arr)) totalLikes += arr.length;
+  }
+
+  const getLikes = id => (Array.isArray(db.likes[id]) ? db.likes[id].length : 0);
+  const getSold = id => soldByBook.get(id) || 0;
+
+  const topSelling = [...visibleBooks]
+    .filter(b => getSold(b.id) > 0)
+    .sort((a, b) => getSold(b.id) - getSold(a.id) || getLikes(b.id) - getLikes(a.id))
+    .slice(0, 10)
+    .map(b => b.id);
+
+  const mostLiked = [...visibleBooks]
+    .filter(b => getLikes(b.id) > 0)
+    .sort((a, b) => getLikes(b.id) - getLikes(a.id) || getSold(b.id) - getSold(a.id))
+    .slice(0, 10)
+    .map(b => b.id);
+
+  return {
+    soldByBook,
+    revByBook,
+    totalSold: db.orders.length,
+    totalRevenue,
+    customers: customerIds.size,
+    totalLikes,
+    topSelling,
+    mostLiked
   };
+}
+
+async function api(path, data, user) {
+  db.wallets ||= {}; db.deposits ||= []; db.likes ||= {};
+  const uid = user.id;
+  const book = db.books.find(b => b.id === data.bookId && !b.hidden);
+
+  if (path === '/api/books') {
+    const analytics = computeAnalytics();
+    return {
+      methods: METHODS,
+      balance: db.wallets[uid] || 0,
+      admin: isAdmin(user),
+      sales: isAdmin(user) ? { count: analytics.totalSold, total: analytics.totalRevenue } : null,
+      stats: {
+        totalSold: analytics.totalSold,
+        customers: analytics.customers,
+        totalLikes: analytics.totalLikes,
+        topSelling: analytics.topSelling,
+        mostLiked: analytics.mostLiked,
+        ...(isAdmin(user) ? { totalRevenue: analytics.totalRevenue } : {})
+      },
+      books: db.books
+        .filter(b => !b.hidden || owns(uid, b.id))
+        .map(({ fileId, cover, ...b }) => {
+          const likedList = Array.isArray(db.likes[b.id]) ? db.likes[b.id] : [];
+          return {
+            ...b,
+            ...classify(b.title),
+            cover: cover ? cover.slice(-12) : '',
+            owned: owns(uid, b.id),
+            soldCount: analytics.soldByBook.get(b.id) || 0,
+            likesCount: likedList.length,
+            liked: likedList.some(x => String(x) === String(uid))
+          };
+        })
+    };
+  }
+
+  // Toggle Like / Unlike on a book
+  if (path === '/api/like') {
+    const b = db.books.find(x => x.id === data.bookId && (!x.hidden || owns(uid, x.id)));
+    if (!b) return { error: 'invalid' };
+    const list = Array.isArray(db.likes[b.id]) ? db.likes[b.id] : [];
+    const idx = list.findIndex(x => String(x) === String(uid));
+    let liked = false;
+    if (idx >= 0) {
+      list.splice(idx, 1);
+      liked = false;
+    } else {
+      list.push(uid);
+      liked = true;
+    }
+    db.likes[b.id] = list;
+    await save();
+    return { ok: true, liked, likesCount: list.length };
+  }
+
   if (path.startsWith('/api/admin/')) {
     if (!isAdmin(user)) return { error: 'auth' };
+    if (path === '/api/admin/stats') {
+      const a = computeAnalytics();
+      return {
+        ok: true,
+        totalSold: a.totalSold,
+        totalRevenue: a.totalRevenue,
+        customers: a.customers,
+        totalLikes: a.totalLikes,
+        depositsCount: db.deposits.length,
+        depositsTotal: db.deposits.reduce((n, d) => n + (Number(d.price) || 0), 0),
+        topSelling: db.books
+          .filter(b => !b.hidden && (a.soldByBook.get(b.id) || 0) > 0)
+          .map(b => ({
+            id: b.id, title: b.title,
+            soldCount: a.soldByBook.get(b.id) || 0,
+            revenue: a.revByBook.get(b.id) || 0,
+            likesCount: (db.likes[b.id] || []).length
+          }))
+          .sort((x, y) => y.soldCount - x.soldCount)
+          .slice(0, 15),
+        mostLiked: db.books
+          .filter(b => !b.hidden && (db.likes[b.id] || []).length > 0)
+          .map(b => ({
+            id: b.id, title: b.title,
+            likesCount: (db.likes[b.id] || []).length,
+            soldCount: a.soldByBook.get(b.id) || 0
+          }))
+          .sort((x, y) => y.likesCount - x.likesCount)
+          .slice(0, 15)
+      };
+    }
     if (path === '/api/admin/add') {
       db.draft = {}; await save();
       await tg('sendMessage', { chat_id: user.id, text: ADD_HELP });
@@ -115,17 +259,20 @@ async function api(path, data, user) {
     await save();
     return { ok: true };
   }
+
   if (path === '/api/get') {
     const b = db.books.find(x => x.id === data.bookId);
-    if (!b || !(owns(user.id, b.id) || (!b.hidden && b.price === 0))) return { error: 'notowned' };
-    await sendBook(user.id, b);
+    if (!b || !(owns(uid, b.id) || (!b.hidden && b.price === 0))) return { error: 'notowned' };
+    await sendBook(uid, b);
     return { ok: true };
   }
-  const uid = user.id, txid = String(data.txid || '').trim().toUpperCase();
+
+  const txid = String(data.txid || '').trim().toUpperCase();
   const validTx = METHODS.some(m => m.id === data.method) && /^[A-Z0-9]{6,30}$/.test(txid);
   const used = () => busy.has(txid) || [...db.orders, ...db.deposits].some(o => o.txid === txid);
   const order = method => ({ uid, user: user.username || '', bookId: book.id, txid: method === 'wallet' ? '' : txid,
     method, price: book.price, at: Date.now() });
+
   if (path === '/api/fund') {
     const amount = Number(data.amount);
     if (!validTx || !(amount >= 10)) return { error: 'invalid' };
@@ -141,6 +288,7 @@ async function api(path, data, user) {
       return { ok: true };
     } finally { busy.delete(txid); }
   }
+
   if (path === '/api/buy') {
     if (!book) return { error: 'invalid' };
     if (!owns(uid, book.id)) {
@@ -183,7 +331,7 @@ async function onMessage(m) {
       else {
         const title = doc.file_name.replace(/\.pdf$/i, '').replace(/_+/g, ' ').trim();
         db.books.push({ id: db.next++, title, author: '', price: PRICES[classify(title).type], fileId: doc.file_id,
-          uniq: doc.file_unique_id, lang: /[\u1200-\u139F]/.test(title) ? 'am' : 'en' });
+          uniq: doc.file_unique_id, lang: /[\u1200-\u139F]/.test(title) ? 'am' : 'en', createdAt: Date.now() });
         db.bulk.added++;
       }
       return save();
@@ -211,7 +359,7 @@ async function onMessage(m) {
       if (d.price === undefined || !d.cover || !d.fileId) return save(); // wait for the rest
       db.draft = {};
       const book = { id: db.next++, title: d.title, author: '', price: d.price, cover: d.cover, fileId: d.fileId,
-        lang: /[\u1200-\u139F]/.test(d.title) ? 'am' : 'en' };
+        lang: /[\u1200-\u139F]/.test(d.title) ? 'am' : 'en', createdAt: Date.now() };
       db.books.push(book); await save();
       return reply(`✅ Added #${book.id} ${book.title}: ${book.price} ETB`);
     }
@@ -254,8 +402,20 @@ function handler(req, res) {
         const h = s => crypto.createHash('sha256').update(s).digest();
         const k = process.env.ADMIN_KEY;
         if (!k || !crypto.timingSafeEqual(h(encodeURIComponent(k)), h(String(req.headers['x-admin-key'] || '')))) return send(401, '{}');
-        const orders = db.orders.map(o => ({ ...o, title: db.books.find(b => b.id === o.bookId)?.title || '?' })).concat((db.deposits || []).map(d => ({ ...d, title: '💰 Add fund' }))).sort((a, b) => b.at - a.at);
-        return send(200, JSON.stringify({ orders }));
+        const analytics = computeAnalytics();
+        const orders = db.orders
+          .map(o => ({ ...o, title: db.books.find(b => b.id === o.bookId)?.title || '?' }))
+          .concat((db.deposits || []).map(d => ({ ...d, title: '💰 Add fund' })))
+          .sort((a, b) => b.at - a.at);
+        return send(200, JSON.stringify({
+          orders,
+          stats: {
+            totalSold: analytics.totalSold,
+            totalRevenue: analytics.totalRevenue,
+            customers: analytics.customers,
+            totalLikes: analytics.totalLikes
+          }
+        }));
       }
       const user = getUser(req.headers['x-init-data']);
       if (!user) return send(401, '{"error":"auth"}');
