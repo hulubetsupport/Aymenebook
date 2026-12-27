@@ -130,7 +130,7 @@ async function api(path, data, user) {
     busy.add(txid);
     try {
       if (!await verify({ txid, method: data.method, amount: book.price, user })) return { error: 'notfound' };
-      db.orders.push({ uid: user.id, bookId: book.id, txid, method: data.method, price: book.price, at: Date.now() });
+      db.orders.push({ uid: user.id, user: user.username || '', bookId: book.id, txid, method: data.method, price: book.price, at: Date.now() });
       await save().catch(() => tg('sendMessage', { chat_id: ADMIN_ID, text: `⚠️ Order not saved: ${user.id} book ${book.id} ${txid}` }));
       await sendBook(user.id, book).catch(e => console.error(e.message)); // buyer can resend from My books
       return { ok: true };
@@ -162,7 +162,7 @@ async function onMessage(m) {
 
 function handler(req, res) {
   const send = (code, body, type = 'application/json') => { res.writeHead(code, { 'Content-Type': type }); res.end(body); };
-  if (req.method === 'GET') return send(200, fs.readFileSync(__dirname + '/index.html'), 'text/html; charset=utf-8');
+  if (req.method === 'GET') return send(200, fs.readFileSync(__dirname + (/^\/admin(\.html)?(\?|$)/.test(req.url) ? '/admin.html' : '/index.html')), 'text/html; charset=utf-8');
   let raw = '';
   req.on('data', c => { raw += c; if (raw.length > 1e6) req.destroy(); });
   req.on('end', async () => {
@@ -172,6 +172,13 @@ function handler(req, res) {
         if (req.headers['x-telegram-bot-api-secret-token'] !== SECRET) return send(403, '{}');
         if (data.message?.chat.type === 'private') await onMessage(data.message);
         return send(200, '{}');
+      }
+      if (req.url === '/api/transactions') {
+        const h = s => crypto.createHash('sha256').update(s).digest();
+        const k = process.env.ADMIN_KEY;
+        if (!k || !crypto.timingSafeEqual(h(encodeURIComponent(k)), h(String(req.headers['x-admin-key'] || '')))) return send(401, '{}');
+        const orders = db.orders.map(o => ({ ...o, title: db.books.find(b => b.id === o.bookId)?.title || '?' })).reverse();
+        return send(200, JSON.stringify({ orders }));
       }
       const user = getUser(req.headers['x-init-data']);
       if (!user) return send(401, '{"error":"auth"}');
