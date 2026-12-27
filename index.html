@@ -33,6 +33,11 @@ nav .on{background:var(--ink);color:var(--bg)}
 .mute,.empty{color:var(--mute)}
 #msg{min-height:22px;margin-top:8px;text-align:center}
 [hidden]{display:none!important}
+#admin{position:fixed;inset:auto 0 0;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid #8884}
+#admin button{flex:1}
+body.isadmin{padding-bottom:90px}
+#sheet{z-index:2}
+select{font:inherit;color:inherit;background:var(--card);border:1px solid #8884;border-radius:8px;padding:9px;width:100%;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -40,6 +45,7 @@ nav .on{background:var(--ink);color:var(--bg)}
 <input id="q" type="search">
 <nav id="tabs"></nav>
 <main id="grid"></main>
+<footer id="admin" hidden><button id="add" class="main">➕ Add books</button><button id="manage">⚙️ ማስተዳደሪያ</button></footer>
 <section id="sheet" hidden></section>
 <script>
 const tw = window.Telegram.WebApp; tw.ready(); tw.expand();
@@ -51,7 +57,7 @@ const T = {
   choose:'Choose how to pay',send:'Send exactly this amount to',copy:'Copy',copied:'Copied',tx:'Transaction ID',check:'Verify payment',wait:'Verifying…',get:'Send me the PDF',close:'Close',
   ok:'✅ The book was sent to you in the bot chat. If it did not arrive, request it again from My books.',notfound:'Payment not verified. Check the ID and amount, then try again in a minute.',used:'This transaction ID was already used.',invalid:'Pick a payment method and enter a valid transaction ID.',err:'That did not work. Send /start to the bot and try again.',auth:'Please open this from Telegram.'}
 };
-let lang='am', tab='all', books=[], methods=[], method='', state='load';
+let lang='am', tab='all', books=[], methods=[], sales=null, managing=false, method='', state='load';
 const $ = id => document.getElementById(id), t = k => T[lang][k];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const color = id => `hsl(${[160,215,355,28,265][id%5]} 48% 30%)`;
@@ -64,7 +70,8 @@ async function call(path, data={}) {
   return j;
 }
 async function load() {
-  try { ({books, methods} = await call('books')); state=''; }
+  try { const r = await call('books'); ({books, methods, sales} = r); state='';
+    $('admin').hidden = !r.admin; document.body.classList.toggle('isadmin', r.admin); }
   catch(e) { state = e==='auth' ? 'auth' : 'err'; }
   draw();
 }
@@ -73,17 +80,18 @@ function draw() {
   $('q').placeholder = t('search');
   $('tabs').innerHTML = ['all','am','en','mine'].map(k=>`<button data-tab="${k}" class="${k===tab?'on':''}">${t(k)}</button>`).join('');
   const q = $('q').value.toLowerCase();
-  const list = books.filter(b => (tab==='all' || (tab==='mine' ? b.owned : b.lang===tab)) && (b.title+' '+b.author).toLowerCase().includes(q));
+  const list = books.filter(b => !(managing && b.hidden) && (tab==='all' || (tab==='mine' ? b.owned : b.lang===tab)) && (b.title+' '+b.author).toLowerCase().includes(q));
   $('grid').innerHTML = state ? `<p class="empty">${t(state)}</p>` : list.map(b=>`
     <button class="book" data-book="${b.id}">
-      <div class="cover" style="background:${color(b.id)}"><b>${esc(b.title)}</b><span>${esc(b.author)}</span></div>
+      <div class="cover" style="background:${color(b.id)}"><b>${esc(b.title)}</b><span>${esc(b.author||'')}</span></div>
       <div class="price">${b.owned?'✓ '+t('mine'):price(b)}</div>
     </button>`).join('') || `<p class="empty">${t('empty')}</p>`;
 }
 function open_(b) {
+  if (managing) return edit(b);
   method='';
   const free = b.owned || !b.price;
-  $('sheet').innerHTML = `<h2>${esc(b.title)}</h2><p class="mute">${esc(b.author)}, ${price(b)}</p>` +
+  $('sheet').innerHTML = `<h2>${esc(b.title)}</h2><p class="mute">${b.author ? esc(b.author)+', ' : ''}${price(b)}</p>` +
     (free ? `<p><br></p><button class="main" id="go">${t('get')}</button>` :
     `<p>${t('choose')}</p><div id="pay">${methods.map(m=>`<button data-m="${m.id}">${m.name}</button>`).join('')}</div>
      <div id="info" hidden><p class="mute">${t('send')}</p><div class="acc"><span id="acc"></span><button id="copy">${t('copy')}</button></div></div>
@@ -108,6 +116,31 @@ function open_(b) {
     } catch(e) { msg.textContent = T[lang][e] || t('err'); go.disabled=false; }
   };
 }
+function edit(b) {
+  $('sheet').innerHTML = `<h2>መጽሐፍ አስተካክል</h2>
+    <input id="et" value="${esc(b.title)}" placeholder="ስም">
+    <input id="ea" value="${esc(b.author||'')}" placeholder="ደራሲ">
+    <input id="ep" type="number" min="0" value="${b.price}" placeholder="ዋጋ">
+    <select id="el"><option value="am">አማርኛ</option><option value="en">English</option></select>
+    <button class="main" id="save">አስቀምጥ</button><p id="msg" role="status"></p>
+    <button id="del" style="width:100%">🗑 አጥፋ</button><button id="close" style="width:100%;margin-top:8px">ዝጋ</button>`;
+  $('el').value = b.lang; $('sheet').hidden = false;
+  $('close').onclick = () => $('sheet').hidden = true;
+  const run = async (path, data) => {
+    try { await call('admin/'+path, {bookId:b.id, ...data}); $('sheet').hidden = true; await load(); }
+    catch(e) { $('msg').textContent = t('err'); }
+  };
+  $('save').onclick = () => run('edit', {title:$('et').value, author:$('ea').value, price:$('ep').value, lang:$('el').value});
+  let sure = false;
+  $('del').onclick = () => { if (sure) return run('delete'); sure = true; $('del').textContent = 'እርግጠኛ ነዎት? እንደገና ይንኩ'; };
+}
+$('add').onclick = async () => { try { await call('admin/add'); tw.close(); } catch(e) { $('add').textContent = t('err'); } };
+$('manage').onclick = () => {
+  managing = !managing; $('sheet').hidden = true;
+  $('manage').textContent = managing ? `✓ ጨርስ (ሽያጭ ${sales.count} / ${sales.total} ETB)` : '⚙️ ማስተዳደሪያ';
+  draw();
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 $('lang').onclick = () => { lang = lang==='am'?'en':'am'; $('sheet').hidden=true; draw(); };
 $('q').oninput = draw;
 $('tabs').onclick = e => { if (e.target.dataset.tab) { tab=e.target.dataset.tab; draw(); } };
