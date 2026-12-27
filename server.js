@@ -85,8 +85,9 @@ async function verify({ txid, method, amount, user }) {
   return ok && paid >= amount;   // no amount in the reply = not accepted
 }
 
+const isAdmin = u => String(u.id) === ADMIN_ID;
 const sendBook = (chat_id, b) =>
-  tg('sendDocument', { chat_id, document: b.fileId, caption: `${b.title} — ${b.author}`, protect_content: true });
+  tg('sendDocument', { chat_id, document: b.fileId, caption: b.title, protect_content: true });
 const owns = (uid, id) => db.orders.some(o => o.uid === uid && o.bookId === id);
 const busy = new Set();
 
@@ -94,9 +95,28 @@ async function api(path, data, user) {
   const book = db.books.find(b => b.id === data.bookId && !b.hidden);
   if (path === '/api/books') return {
     methods: METHODS,
+    admin: isAdmin(user),
+    sales: isAdmin(user) ? { count: db.orders.length, total: db.orders.reduce((n, o) => n + o.price, 0) } : null,
     books: db.books.filter(b => !b.hidden || owns(user.id, b.id))
       .map(({ fileId, ...b }) => ({ ...b, owned: owns(user.id, b.id) }))
   };
+  if (path.startsWith('/api/admin/')) {
+    if (!isAdmin(user)) return { error: 'auth' };
+    if (path === '/api/admin/add') {
+      await tg('sendMessage', { chat_id: user.id, text: '📎 PDF ይላኩ። Caption ላይ ዋጋውን ብቻ ጻፉ (ለምሳሌ 150)። የመጽሐፉ ስም ከ file ስም ይወሰዳል።' });
+      return { ok: true };
+    }
+    const b = db.books.find(x => x.id === data.bookId);
+    if (!b) return { error: 'invalid' };
+    if (path === '/api/admin/delete') b.hidden = true;
+    else if (path === '/api/admin/edit') {
+      const title = String(data.title || '').trim(), price = Number(data.price);
+      if (!title || data.price === '' || !(price >= 0) || !['am','en'].includes(data.lang)) return { error: 'invalid' };
+      Object.assign(b, { title, price, lang: data.lang, author: String(data.author || '').trim() });
+    } else return { error: 'invalid' };
+    await save();
+    return { ok: true };
+  }
   if (path === '/api/get') {
     const b = db.books.find(x => x.id === data.bookId);
     if (!b || !(owns(user.id, b.id) || (!b.hidden && b.price === 0))) return { error: 'notowned' };
@@ -124,20 +144,15 @@ async function onMessage(m) {
   const reply = text => tg('sendMessage', { chat_id: m.chat.id, text });
   if (String(m.from.id) === ADMIN_ID) {
     if (m.document) {
-      const [title, author, price, lang] = (m.caption || '').split('|').map(s => s.trim());
-      if (!title || !author || !(Number(price) >= 0) || price === '' || !['am','en'].includes(lang))
-        return reply('Caption: Title | Author | Price | am or en');
-      const b = { id: db.next++, title, author, price: Number(price), lang, fileId: m.document.file_id };
+      const name = m.document.file_name || '';
+      if (!/\.pdf$/i.test(name)) return reply('PDF ብቻ ይላኩ');
+      const price = (m.caption || '').trim().match(/^(\d+(\.\d+)?)\s*(ብር|etb|birr)?$/i);
+      if (!price) return reply('Caption ላይ ዋጋውን ብቻ ጻፉ፣ ለምሳሌ 150 (ነፃ ከሆነ 0) እና PDF እንደገና ይላኩ');
+      const title = name.replace(/\.pdf$/i, '').replace(/_+/g, ' ').trim();
+      const b = { id: db.next++, title, author: '', price: Number(price[1]),
+        lang: /[\u1200-\u139F]/.test(title) ? 'am' : 'en', fileId: m.document.file_id };
       db.books.push(b); await save();
-      return reply(`✅ Added #${b.id} ${title}`);
-    }
-    if (m.text === '/list')
-      return reply(db.books.filter(b => !b.hidden).map(b => `#${b.id} ${b.title} — ${b.price} ETB`).join('\n').slice(0, 4000) || 'No books');
-    const del = m.text?.match(/^\/delete (\d+)$/);
-    if (del) {
-      const b = db.books.find(x => x.id === +del[1]);
-      if (!b) return reply('Not found');
-      b.hidden = true; await save(); return reply('Removed');
+      return reply(`✅ ተጨምሯል፦ ${title} — ${b.price} ETB`);
     }
   }
   if (m.text?.startsWith('/start'))
