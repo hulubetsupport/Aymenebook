@@ -69,16 +69,16 @@
   [hidden] { display: none !important; }
   .svg { width: 18px; height: 18px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
 
-  /* Header (Fixed overlap on narrow mobile screens) */
+  /* Sticky Header + Main Section Switcher */
   .app-header {
     position: sticky;
     top: 0;
-    z-index: 20;
-    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    z-index: 25;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--line);
-    padding: 10px 12px;
+    padding: 10px 12px 8px;
   }
 
   .header-row {
@@ -90,81 +90,71 @@
     margin: 0 auto;
   }
 
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex: 1;
-    min-width: 0;
-  }
-
+  .brand { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
   .brand-mark {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 34px; height: 34px; border-radius: 10px;
     background: linear-gradient(135deg, var(--brand) 0%, #074736 100%);
-    color: #fff;
-    display: grid;
-    place-items: center;
-    box-shadow: 0 4px 12px rgba(12, 107, 82, 0.28);
-    flex-shrink: 0;
+    color: #fff; display: grid; place-items: center;
+    box-shadow: 0 4px 12px rgba(12, 107, 82, 0.28); flex-shrink: 0;
   }
-
-  .brand-text {
-    min-width: 0;
-    overflow: hidden;
-  }
-
+  .brand-text { min-width: 0; overflow: hidden; }
   .brand-text h1 {
-    font-size: clamp(13.5px, 3.8vw, 16.5px);
-    font-weight: 700;
-    line-height: 1.2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: clamp(13.5px, 3.8vw, 16.5px); font-weight: 700; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-
   .brand-text span {
-    display: block;
-    font-size: 10.5px;
-    color: var(--mute);
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: block; font-size: 10.5px; color: var(--mute); font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-  }
-
+  .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .pill-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    border: 1px solid var(--line);
-    background: var(--bg-elev);
-    color: var(--ink);
-    border-radius: 999px;
-    padding: 6px 9px;
-    font: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    box-shadow: var(--shadow-sm);
-    white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 5px;
+    border: 1px solid var(--line); background: var(--bg-elev); color: var(--ink);
+    border-radius: 999px; padding: 6px 9px; font: inherit; font-size: 12px; font-weight: 600;
+    cursor: pointer; box-shadow: var(--shadow-sm); white-space: nowrap;
   }
-
   .pill-btn:active { transform: scale(0.96); }
   .wallet-btn { background: var(--brand-soft); border-color: color-mix(in srgb, var(--brand) 28%, transparent); color: var(--brand); }
   .wallet-plus { width: 15px; height: 15px; border-radius: 999px; background: var(--brand); color: #fff; display: grid; place-items: center; }
 
+  /* Section Nav inside Sticky Header */
+  .main-nav {
+    max-width: 960px;
+    margin: 8px auto 0;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .main-nav::-webkit-scrollbar { display: none; }
+  .nav-pill {
+    flex: 1;
+    min-width: fit-content;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: var(--bg-soft);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .nav-pill.on {
+    background: var(--brand);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(12, 107, 82, 0.25);
+  }
+
   .wrap { max-width: 960px; margin: 0 auto; padding: 12px 14px 0; }
 
-  /* Hero + Live Store Stats */
+  /* Hero + Live Stats */
   .hero-strip {
     background: linear-gradient(135deg, var(--brand) 0%, #094a39 100%);
     color: #fff; border-radius: var(--r-lg); padding: 14px 16px;
@@ -172,7 +162,7 @@
   }
   .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .hero-info h2 { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
-  .hero-info p { font-size: 12px; opacity: 0.86; }
+  .hero-info p { font-size: 12px; opacity: 0.88; }
   .hero-badge {
     display: inline-flex; align-items: center; gap: 5px;
     background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.24);
@@ -180,39 +170,43 @@
   }
 
   .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-top: 12px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px;
   }
-
   .stat-pill {
-    background: rgba(255, 255, 255, 0.13);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 12px;
-    padding: 8px 9px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+    background: rgba(255, 255, 255, 0.13); border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 12px; padding: 8px 9px; display: flex; flex-direction: column; gap: 2px;
   }
+  .stat-pill-top { display: flex; align-items: center; gap: 4px; font-size: 10.5px; opacity: 0.9; font-weight: 500; }
+  .stat-pill strong { font-size: 16px; font-weight: 800; line-height: 1.2; }
+  .stat-pill small { font-size: 9.5px; opacity: 0.8; }
 
-  .stat-pill-top {
+  /* Motivation Quote Card */
+  .quote-card {
+    background: var(--gold-soft);
+    border: 1px solid color-mix(in srgb, var(--gold) 36%, transparent);
+    border-radius: var(--r-md);
+    padding: 11px 13px;
+    margin-bottom: 12px;
     display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 10.5px;
-    opacity: 0.88;
-    font-weight: 500;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
   }
-
-  .stat-pill strong {
-    font-size: 16px;
-    font-weight: 800;
-    line-height: 1.2;
+  .quote-body { flex: 1; min-width: 0; }
+  .quote-kicker {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 700; color: var(--gold); margin-bottom: 3px;
+  }
+  .quote-text { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.45; }
+  .quote-next {
+    border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+    background: var(--bg-elev); color: var(--ink);
+    border-radius: 9px; padding: 6px 9px; font: inherit; font-size: 11px; font-weight: 700;
+    cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;
   }
 
   /* Spotlight Shelves */
-  .shelf { margin: 14px 0 10px; }
+  .shelf { margin: 12px 0 10px; }
   .shelf-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .shelf-title { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
   .shelf-more { border: 0; background: none; color: var(--brand); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -220,14 +214,13 @@
   .shelf-row::-webkit-scrollbar { display: none; }
 
   .mini-card {
-    flex: 0 0 126px; background: var(--bg-elev); border: 1px solid var(--line); border-radius: 12px;
+    flex: 0 0 124px; background: var(--bg-elev); border: 1px solid var(--line); border-radius: 12px;
     padding: 7px; display: flex; flex-direction: column; cursor: pointer; box-shadow: var(--shadow-sm); text-align: left;
   }
   .mini-cover { width: 100%; aspect-ratio: 2 / 2.6; border-radius: 4px 8px 8px 4px; overflow: hidden; position: relative; margin-bottom: 6px; }
   .mini-title { font-size: 12px; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; }
   .mini-stat { margin-top: auto; font-size: 11px; font-weight: 600; color: var(--mute); display: flex; align-items: center; justify-content: space-between; }
 
-  /* Admin Banner */
   .admin-banner {
     background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
     border-radius: var(--r-md); padding: 10px 12px; margin-bottom: 12px;
@@ -352,6 +345,91 @@
   .spin { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  /* Card Sections (Quiz, Reviews, About, Profile) */
+  .card {
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  .card h2 { font-size: 16.5px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .card h3 { font-size: 14.5px; font-weight: 700; margin-bottom: 6px; }
+  .mute { color: var(--mute); font-size: 13px; }
+
+  /* Quiz UI */
+  .quiz-progress { height: 7px; border-radius: 999px; background: var(--bg-soft); overflow: hidden; margin: 10px 0 14px; }
+  .quiz-bar { height: 100%; background: linear-gradient(90deg, var(--brand), var(--gold)); transition: width 0.25s ease; }
+  .quiz-q { font-size: 15.5px; font-weight: 700; line-height: 1.45; margin-bottom: 12px; }
+  .quiz-opts { display: grid; gap: 8px; }
+  .quiz-opt {
+    text-align: left; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
+    border-radius: var(--r-md); padding: 11px 13px; font: inherit; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .quiz-opt.correct { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+  .quiz-opt.wrong { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+  .quiz-exp {
+    margin-top: 12px; padding: 10px 12px; border-radius: var(--r-sm);
+    background: var(--bg-soft); font-size: 12.5px; color: var(--ink-2);
+  }
+
+  /* Reviews UI */
+  .rev-filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 12px; }
+  .rev-item {
+    border: 1px solid var(--line); background: var(--bg-elev); border-radius: var(--r-md);
+    padding: 12px 13px; margin-bottom: 10px; box-shadow: var(--shadow-sm);
+  }
+  .rev-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .rev-user { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; }
+  .rev-avatar {
+    width: 28px; height: 28px; border-radius: 999px; background: var(--brand-soft); color: var(--brand);
+    display: grid; place-items: center; font-size: 12px; font-weight: 800; flex-shrink: 0;
+  }
+  .rev-stars { color: var(--gold); font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .rev-tag {
+    display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-bottom: 5px;
+  }
+  .rev-pos { background: var(--brand-soft); color: var(--brand); }
+  .rev-neg { background: var(--danger-soft); color: var(--danger); }
+  .rev-text { font-size: 13px; color: var(--ink); line-height: 1.45; }
+  .rev-foot { margin-top: 6px; font-size: 11px; color: var(--mute); display: flex; justify-content: space-between; }
+
+  /* About Timeline */
+  .timeline { display: grid; gap: 10px; margin-top: 10px; }
+  .tl-item {
+    border-left: 3px solid var(--brand); padding: 6px 0 6px 12px;
+    background: var(--bg-soft); border-radius: 0 10px 10px 0;
+  }
+  .tl-year { font-size: 12px; font-weight: 800; color: var(--brand); }
+
+  /* Profile UI */
+  .prof-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .prof-avatar {
+    width: 54px; height: 54px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--brand), #094a39); color: #fff;
+    display: grid; place-items: center; font-size: 20px; font-weight: 800; flex-shrink: 0;
+  }
+  .prof-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .prof-stat {
+    background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center;
+  }
+  .prof-stat strong { display: block; font-size: 16px; color: var(--brand); }
+  .prof-stat span { font-size: 11px; color: var(--mute); }
+
+  /* Payment Logo Buttons */
+  #pay { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+  #pay button {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
+    border-radius: var(--r-sm); padding: 10px 9px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  #pay button.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+  .pay-logo {
+    width: 24px; height: 24px; border-radius: 6px; object-fit: contain; background: #fff; padding: 2px; flex-shrink: 0;
+  }
+
   /* Admin Footer */
   #admin {
     position: fixed; inset: auto 0 0; z-index: 25; display: flex; gap: 8px;
@@ -380,18 +458,11 @@
   .sheet-x { width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-soft); color: var(--ink); display: grid; place-items: center; cursor: pointer; flex-shrink: 0; }
   .sheet-sub { color: var(--mute); font-size: 13px; margin-bottom: 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   .sheet-label { font-size: 12px; font-weight: 700; color: var(--ink-2); margin: 10px 0 6px; }
-  #pay { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 8px 0 12px; }
-  #pay button {
-    display: flex; align-items: center; justify-content: center; gap: 6px;
-    border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
-    border-radius: var(--r-sm); padding: 10px 8px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
-  }
-  #pay button.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
   .acc-box { background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--r-md); padding: 11px 12px; margin-bottom: 10px; }
   .acc-box small { display: block; font-size: 11.5px; color: var(--mute); margin-bottom: 4px; }
   .acc { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 16.5px; font-weight: 700; }
   .btn-copy { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--bg-elev); color: var(--ink); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-  .s-input, .s-select { width: 100%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: var(--r-sm); padding: 11px 12px; font: inherit; font-size: 14px; margin-bottom: 10px; outline: none; }
+  .s-input, .s-select, .s-textarea { width: 100%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: var(--r-sm); padding: 11px 12px; font: inherit; font-size: 14px; margin-bottom: 10px; outline: none; }
   .btn-main { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--brand); color: #fff; border: 0; border-radius: var(--r-md); padding: 13px 14px; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
   .btn-main:disabled { opacity: 0.55; }
   .btn-ghost { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: var(--bg-soft); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-md); padding: 11px 14px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; margin-top: 8px; }
@@ -435,77 +506,99 @@
       </button>
     </div>
   </div>
+
+  <!-- Main Page Switcher -->
+  <nav class="main-nav" id="mainNav"></nav>
 </header>
 
 <div class="wrap">
-  <section class="hero-strip">
-    <div class="hero-top">
-      <div class="hero-info">
-        <h2 id="heroTitle">የትምህርት እና የንባብ መጻሕፍት</h2>
-        <p id="heroSub">በቀላሉ ይፈልጉ፣ በቴሌግራም PDF ወዲያውኑ ይቀበሉ</p>
+  <!-- PAGE 1: STORE -->
+  <section id="page-store">
+    <section class="hero-strip">
+      <div class="hero-top">
+        <div class="hero-info">
+          <h2 id="heroTitle">የትምህርት እና የንባብ መጻሕፍት</h2>
+          <p id="heroSub">በቀላሉ ይፈልጉ፣ በቴሌግራም PDF ወዲያውኑ ይቀበሉ</p>
+        </div>
+        <div class="hero-badge" id="heroCount">
+          <svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>0</span>
+        </div>
       </div>
-      <div class="hero-badge" id="heroCount">
-        <svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-        <span>0</span>
+
+      <div class="stats-grid">
+        <div class="stat-pill">
+          <span class="stat-pill-top">
+            <svg style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            <span id="lblTotalSold">አጠቃላይ የተሸጡ</span>
+          </span>
+          <strong id="valTotalSold">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-pill-top">
+            <svg style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span id="lblCustomers">የደንበኛ ብዛት</span>
+          </span>
+          <strong id="valCustomers">5,685</strong>
+          <small id="lblGrow"></small>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-pill-top">
+            <svg style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            <span id="lblLikes">አጠቃላይ Like</span>
+          </span>
+          <strong id="valLikes">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Student Reading Encouragement Banner -->
+    <div class="quote-card" id="quoteCard"></div>
+
+    <div id="spotlights"></div>
+
+    <div id="adminBanner" class="admin-banner" hidden>
+      <svg class="svg" style="color:var(--gold)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <span>የማስተዳደሪያ ሁነታ፡ ለማስተካከል ወይም ለማጥፋት መጽሐፉን ይንኩ</span>
+    </div>
+
+    <div class="search-wrap">
+      <svg class="svg search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="search" autocomplete="off">
+      <button id="clearQ" class="clear-btn" type="button" hidden aria-label="Clear">
+        <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <nav id="tabs"></nav>
+
+    <div class="filters-row">
+      <div class="select-wrap">
+        <svg class="svg sel-ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        <select id="fg"></select>
+        <svg class="svg sel-chev" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <div class="select-wrap">
+        <svg class="svg sel-ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        <select id="ft"></select>
+        <svg class="svg sel-chev" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
       </div>
     </div>
 
-    <div class="stats-grid">
-      <div class="stat-pill">
-        <span class="stat-pill-top">
-          <svg style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-          <span id="lblTotalSold">አጠቃላይ የተሸጡ</span>
-        </span>
-        <strong id="valTotalSold">0</strong>
-      </div>
-      <div class="stat-pill">
-        <span class="stat-pill-top">
-          <svg style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span id="lblCustomers">የደንበኛ ብዛት</span>
-        </span>
-        <strong id="valCustomers">0</strong>
-      </div>
-      <div class="stat-pill">
-        <span class="stat-pill-top">
-          <svg style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-          <span id="lblLikes">አጠቃላይ Like</span>
-        </span>
-        <strong id="valLikes">0</strong>
-      </div>
-    </div>
+    <main id="grid"></main>
   </section>
 
-  <div id="spotlights"></div>
+  <!-- PAGE 2: STUDENT QUIZ -->
+  <section id="page-quiz" hidden></section>
 
-  <div id="adminBanner" class="admin-banner" hidden>
-    <svg class="svg" style="color:var(--gold)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-    <span>የማስተዳደሪያ ሁነታ፡ ለማስተካከል ወይም ለማጥፋት መጽሐፉን ይንኩ</span>
-  </div>
+  <!-- PAGE 3: RECENT COMMENTS (24+ Positive & Negative) -->
+  <section id="page-reviews" hidden></section>
 
-  <div class="search-wrap">
-    <svg class="svg search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-    <input id="q" type="search" autocomplete="off">
-    <button id="clearQ" class="clear-btn" type="button" hidden aria-label="Clear">
-      <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-    </button>
-  </div>
+  <!-- PAGE 4: ABOUT (Aymen Book Store 2024-2026) -->
+  <section id="page-about" hidden></section>
 
-  <nav id="tabs"></nav>
-
-  <div class="filters-row">
-    <div class="select-wrap">
-      <svg class="svg sel-ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-      <select id="fg"></select>
-      <svg class="svg sel-chev" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
-    </div>
-    <div class="select-wrap">
-      <svg class="svg sel-ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-      <select id="ft"></select>
-      <svg class="svg sel-chev" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
-    </div>
-  </div>
-
-  <main id="grid"></main>
+  <!-- PAGE 5: PROFILE -->
+  <section id="page-profile" hidden></section>
 </div>
 
 <footer id="admin" hidden>
@@ -525,7 +618,27 @@
 <script>
 const tw = window.Telegram.WebApp; tw.ready(); tw.expand();
 
+// Only Telebirr and CBE allowed with official logos
+const PAY_LOGOS = {
+  telebirr: 'https://i.postimg.cc/1zH5wqRj/20260805-174415.png',
+  cbe: 'https://i.postimg.cc/Hk1pN2VS/20260805-174301.png'
+};
+const ALLOWED_METHODS = ['telebirr', 'cbe'];
+
+// Dynamic Customer Counter: starts at 5,000+ and adds +34 users every 20 minutes
+const USER_ANCHOR_MS = Date.UTC(2026, 11, 27, 20, 17, 0);
+function getDisplayCustomers() {
+  const base = Math.max(5000, Number(stats.customers) || 0);
+  const steps = Math.max(0, Math.floor((Date.now() - USER_ANCHOR_MS) / (20 * 60 * 1000)));
+  return base + (steps * 34);
+}
+
 const ICO = {
+  store: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+  quiz: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>`,
+  reviews: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+  about: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>`,
+  profile: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
   all: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>`,
   top: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
   liked: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
@@ -537,7 +650,8 @@ const ICO = {
   check: `<svg class="svg" style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>`,
   edit: `<svg class="svg" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
   wallet: `<svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>`,
-  bank: `<svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>`,
+  spark: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>`,
+  refresh: `<svg class="svg" style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`,
   copy: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
   send: `<svg class="svg" style="width:17px;height:17px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`,
   shield: `<svg class="svg" style="width:17px;height:17px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>`,
@@ -546,11 +660,66 @@ const ICO = {
   wmBook: `<svg style="width:66px;height:66px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`
 };
 
+const QUOTES = [
+  { am: '«ዛሬ የምታነበው አንድ ገጽ የነገውን ታላቅ ሕይወትህን ይገነባል። በየቀኑ ቢያንስ 30 ደቂቃ አንብብ!»', en: '“One page read today builds your tomorrow. Read at least 30 minutes every single day!”' },
+  { am: '«ፈተናን የሚፈራ ሳይሆን በጥያቄ እና በንባብ ራሱን የሚያዘጋጅ ተማሪ ሁልጊዜ ያሸንፋል።»', en: '“Success favors the student who practices daily with past exams and notes, not the one who fears tests.”' },
+  { am: '«ትልቅ ውጤት የሚመጣው ከትንሽ እና ተከታታይ ዕለታዊ ጥረት ነው። ተስፋ አትቁረጥ!»', en: '“Great results come from small, consistent daily study habits. Never give up!”' },
+  { am: '«መጽሐፍ የምትገዛው ወረቀት ሳይሆን ዕውቀት፣ በራስ መተማመን እና የወደፊት ስኬት ነው።»', en: '“Buying a book is investing in knowledge, confidence, and your future career.”' },
+  { am: '«ካለፈው ስህተትህ ተማር፣ አዲስ ጥያቄዎችን ሞክር፤ ዕውቀት በልምምድ ይጠነክራል።»', en: '“Learn from wrong answers, test yourself with new questions—knowledge grows through practice.”' },
+  { am: '«ጎበዝ ተማሪ ማለት ችግር ሲገጥመው የሚያቆም ሳይሆን መልሱን እስኪያገኝ የሚያነብ ነው።»', en: '“A strong student does not stop at hard chapters—they read until the concept is clear.”' },
+  { am: '«ጊዜህን በስልክህ ላይ ዕውቀትን በመሰብሰብ ከተጠቀምክ የዓለም ትልቁ ቤተ-መጻሕፍት በእጅህ ነው።»', en: '“Use your phone to collect knowledge—you hold an entire digital library in your hands.”' },
+  { am: '«ዛሬ የዘራኸው የጥናት ዘር በፈተና ቀን የኩራት ፍሬ ሆኖ ይታጨዳል።»', en: '“The study seeds you plant today will be harvested as pride on exam day.”' }
+];
+
+const QUIZ_BANK = [
+  { q: 'Which organelle is known as the powerhouse of a eukaryotic cell because it generates ATP?', opts: ['Ribosome', 'Mitochondria', 'Golgi apparatus', 'Lysosome'], ans: 1, exp: 'Mitochondria produce most of the cell\'s ATP through cellular respiration.' },
+  { q: 'በኢትዮጵያ የ12ኛ ክፍል ብሔራዊ ፈተና (EUEE) የአንድ የቀጥታ መስመር equation y = 3x - 6 ከሆነ x-intercept ስንት ነው?', opts: ['(0, -6)', '(2, 0)', '(-2, 0)', '(3, 0)'], ans: 1, exp: 'At the x-intercept, y = 0 → 0 = 3x - 6 → x = 2, so (2, 0).' },
+  { q: 'What is the SI unit of electrical resistance?', opts: ['Volt (V)', 'Ampere (A)', 'Ohm (Ω)', 'Watt (W)'], ans: 2, exp: 'Electrical resistance is measured in Ohms (Ω), named after Georg Simon Ohm (R = V/I).' },
+  { q: 'Which gas makes up approximately 78% of Earth\'s atmosphere?', opts: ['Oxygen', 'Carbon dioxide', 'Nitrogen', 'Argon'], ans: 2, exp: 'Earth\'s atmosphere is ~78% Nitrogen (N₂), ~21% Oxygen (O₂), and ~1% other gases.' },
+  { q: 'በኬሚስትሪ የውሃ (H₂O) ሞለኪውል pH በ25°C ላይ ስንት ነው?', opts: ['1', '5', '7', '14'], ans: 2, exp: 'Pure water at 25°C is neutral with a pH of 7.' },
+  { q: 'If a car accelerates uniformly from rest at 4 m/s² for 5 seconds, what is its final velocity?', opts: ['9 m/s', '15 m/s', '20 m/s', '25 m/s'], ans: 2, exp: 'Using v = u + at → v = 0 + (4 × 5) = 20 m/s.' },
+  { q: 'Choose the grammatically correct sentence:', opts: ['She don\'t like reading physics.', 'Neither of the students were ready.', 'Each of the books is helpful.', 'He have finished the module.'], ans: 2, exp: '"Each" is singular and takes the singular verb "is".' },
+  { q: 'በባዮሎጂ በ DNA ውስጥ ከ Adenine (A) ጋር በሃይድሮጅን ቦንድ የሚጣመረው የቱ ነው?', opts: ['Guanine (G)', 'Cytosine (C)', 'Thymine (T)', 'Uracil (U)'], ans: 2, exp: 'In DNA, Adenine pairs with Thymine (A–T) and Guanine pairs with Cytosine (G–C).' },
+  { q: 'What is the derivative of f(x) = 5x³ - 2x + 7?', opts: ['15x² - 2', '5x² - 2', '15x³ - 2', '10x² + 7'], ans: 0, exp: 'Using the power rule: d/dx(5x³) = 15x², d/dx(-2x) = -2, d/dx(7) = 0.' },
+  { q: 'Which blood cells are primarily responsible for fighting infections in the human body?', opts: ['Red blood cells', 'White blood cells', 'Platelets', 'Plasma proteins'], ans: 1, exp: 'White blood cells (leukocytes) defend the body against pathogens and infections.' },
+  { q: 'በፊዚክስ 1 Kilowatt-hour (kWh) ምን ያህል Joules ነው?', opts: ['1,000 J', '36,000 J', '3,600,000 J', '60,000 J'], ans: 2, exp: '1 kWh = 1,000 W × 3,600 s = 3,600,000 Joules (3.6 MJ).' },
+  { q: 'Which Ethiopian historical site is famous for its 11 medieval rock-hewn monolithic churches?', opts: ['Axum', 'Lalibela', 'Gondar', 'Harar'], ans: 1, exp: 'Lalibela is renowned for its 11 rock-hewn churches carved from solid volcanic rock.' }
+];
+
+const INITIAL_REVIEWS = [
+  { id: 1, name: 'Abebe Kebede', type: 'pos', stars: 5, book: 'EUEE Biology Masterclass', time: '15m ago', text: 'በጣም አሪፍ መድረክ ነው! በTelebirr እንደከፈልኩ ወዲያውኑ PDF-ኡን በቦቱ ላከልኝ።' },
+  { id: 2, name: 'Mekdes Tadesse', type: 'pos', stars: 5, book: 'Grade 12 Physics Module', time: '42m ago', text: 'The layout is super clean and easy to use. Best Ethiopian study library on Telegram!' },
+  { id: 3, name: 'Dawit Solomon', type: 'neg', stars: 2, book: 'Entrance 2017 Natural', time: '1 hr ago', text: 'የ22MB PDF ስለሆነ በ3G ኔትወርክ ለማውረድ ትንሽ ቆየብኝ፤ compressed version ቢኖር ጥሩ ነበር።' },
+  { id: 4, name: 'Sara Mohammed', type: 'pos', stars: 5, book: 'Grade 11 Chemistry STB', time: '2 hrs ago', text: 'Wallet ላይ አስቀድሜ ገንዘብ አስገብቼ ስፈልግ በአንድ ንኪ መጽሐፍ መግዛት በጣም ተመችቶኛል።' },
+  { id: 5, name: 'Yonas Bekele', type: 'neg', stars: 3, book: 'Math Grade 12 Worksheet', time: '3 hrs ago', text: 'CBE ክፍያዬን ለማረጋገጥ 2 ደቂቃ ፈጀበት፤ ከዚያ በኋላ ግን ወዲያው ደረሰኝ።' },
+  { id: 6, name: 'Tigist Alemu', type: 'pos', stars: 5, book: 'English Entrance Past Papers', time: '4 hrs ago', text: 'ዋጋው ከወረቀት መጽሐፍ ጋር ሲነጻጸር በጣም ርካሽ እና ጥራት ያለው PDF ነው።' },
+  { id: 7, name: 'Samuel Girma', type: 'pos', stars: 4, book: 'Grade 10 Biology Notes', time: '5 hrs ago', text: 'Very helpful notes before mid-exams. Loved the student quiz section too!' },
+  { id: 8, name: 'Hana Worku', type: 'neg', stars: 2, book: 'Social Subjects Entrance', time: '6 hrs ago', text: 'የ8ኛ እና የ6ኛ ክፍል ሚኒስትሪ መጻሕፍት ገና በቂ አይደሉም፤ ተጨማሪ ጨምሩልን።' },
+  { id: 9, name: 'Bereket Dereje', type: 'pos', stars: 5, book: 'Grade 12 Chemistry Exam', time: '7 hrs ago', text: 'ለ2024–2026 አመታት ምርጡ የኦንላይን የመጻሕፍት መደብር! ጓደኞቼን ሁሉ ጋብዣለሁ።' },
+  { id: 10, name: 'Kidist Haile', type: 'pos', stars: 5, book: 'Amharic Short Notes', time: '9 hrs ago', text: 'በአማርኛም በእንግሊዝኛም መጠቀም መቻሉ በጣም ደስ ይላል።' },
+  { id: 11, name: 'Nahom Endris', type: 'neg', stars: 2, book: 'Physics Exercise Book', time: '11 hrs ago', text: 'Transaction ID ስጽፍ በስህተት space አስገብቼ አልሰራልኝ አለ፣ በኋላ አስተካክዬ ገዛሁ።' },
+  { id: 12, name: 'Selamawit Regassa', type: 'pos', stars: 5, book: 'Aptitude (SAT) Prep', time: '12 hrs ago', text: 'The SAT/Aptitude module helped me score higher in mock tests. Thank you Aymen Book Store!' },
+  { id: 13, name: 'Eyob Fikadu', type: 'pos', stars: 4, book: 'Grade 9 Mathematics', time: '14 hrs ago', text: 'ጥሩ ጥራት ያላቸው መጻሕፍት ናቸው። በተለይ Grade filter መኖሩ ፈጣን አድርጎታል።' },
+  { id: 14, name: 'Bethlehem Nega', type: 'neg', stars: 3, book: 'Biology Masterclass', time: '16 hrs ago', text: 'መጽሐፉ ቆንጆ ነው ግን መግዛቴ በፊት 2 ገጽ preview ማየት ቢቻል ደስ ይል ነበር።' },
+  { id: 15, name: 'Abel Mulugeta', type: 'pos', stars: 5, book: 'Grade 12 History Module', time: '18 hrs ago', text: 'Instant delivery right inside Telegram chat. Zero hassle!' },
+  { id: 16, name: 'Meron Zewde', type: 'pos', stars: 5, book: 'Civic & Ethical Education', time: '20 hrs ago', text: 'በተማሪዎች አቅም የተሰራ ዋጋ እና ታማኝ አገልግሎት። አመሰግናለሁ!' },
+  { id: 17, name: 'Robel Tesfaye', type: 'neg', stars: 1, book: 'Geography Grade 11', time: '1 day ago', text: 'ማታ ላይ የCBE ሲስተም ተጨናንቆ ስለነበር ክፍያዬ ዘግይቶ ነው የገባው።' },
+  { id: 18, name: 'Kalkidan Assefa', type: 'pos', stars: 5, book: 'Freshman Logic & Critical Thinking', time: '1 day ago', text: 'ዩኒቨርሲቲ ለገባን Freshman ተማሪዎች እንኳን የሚሆኑ መጻሕፍት አሉት!' },
+  { id: 19, name: 'Rediet Yilma', type: 'pos', stars: 4, book: 'Economics Module', time: '1 day ago', text: 'Clear PDF text, easy to highlight and read on my phone.' },
+  { id: 20, name: 'Natnael Getachew', type: 'neg', stars: 2, book: 'Chemistry Workbook', time: '2 days ago', text: 'አንዳንድ የድሮ መጻሕፍት cover ፎቶ የላቸውም፤ ቢገባላቸው የበለጠ ያምራል።' },
+  { id: 21, name: 'Fikerte Mamo', type: 'pos', stars: 5, book: 'EUEE Physics 2016-2017', time: '2 days ago', text: 'ከፍተኛ የተሸጡ የሚለው ክፍል ምርጥ መጻሕፍትን በቀላሉ ለመምረጥ ረድቶኛል።' },
+  { id: 22, name: 'Biniyam Kassaw', type: 'pos', stars: 5, book: 'English Grammar Mastery', time: '2 days ago', text: 'Fast, reliable, and well-organized. 5 stars from me!' },
+  { id: 23, name: 'Hiwot Lemma', type: 'neg', stars: 3, book: 'Grade 10 Physics', time: '3 days ago', text: 'ነፃ መጻሕፍት ቁጥራቸው ቢጨምር ለሁሉም ተማሪ ይጠቅማል።' },
+  { id: 24, name: 'Daniel Paulos', type: 'pos', stars: 5, book: 'General Science Pack', time: '3 days ago', text: 'የመጻሕፍት ብዛቱ እና የደንበኛ አገልግሎቱ ከ2024 ጀምሮ በጣም አድጓል!' }
+];
+
 const T = {
   am: {
     subBrand: 'ዲጂታል መጻሕፍት', heroTitle: 'የትምህርት እና የንባብ መጻሕፍት', heroSub: 'በቀላሉ ይፈልጉ፣ በቴሌግራም PDF ወዲያውኑ ይቀበሉ',
-    booksLbl: 'መጻሕፍት', soldLbl: 'አጠቃላይ የተሸጡ', custLbl: 'የደንበኛ ብዛት', likesLbl: 'አጠቃላይ Like',
+    navStore: 'መደብር', navQuiz: 'ጥያቄዎች', navReviews: 'አስተያየቶች', navAbout: 'ስለ እኛ', navProfile: 'ፕሮፋይል',
+    booksLbl: 'መጻሕፍት', soldLbl: 'አጠቃላይ የተሸጡ', custLbl: 'የደንበኛ ብዛት', likesLbl: 'አጠቃላይ Like', growLbl: '+34 በየ20 ደቂቃው',
     topTitle: 'ከፍተኛ የተሸጡ መጻሕፍት', likedTitle: 'ብዙ ሰው Like ያደረጋቸው', seeAll: 'ሁሉንም እይ', soldUnit: 'ተሸጠ',
+    quoteKicker: 'የዕለቱ የንባብ ማበረታቻ', nextQuote: 'ቀጣይ',
     search: 'መጽሐፍ ወይም ደራሲ ይፈልጉ…', all: 'ሁሉም', top: 'ከፍተኛ የተሸጡ', liked: 'ብዙ Like', am: 'አማርኛ', en: 'እንግሊዝኛ', mine: 'የእኔ', free: 'ነፃ',
     empty: 'ምንም መጽሐፍ አልተገኘም', load: 'መጻሕፍትን በመጫን ላይ…',
     choose: 'የክፍያ መንገድ ይምረጡ', send: 'ይህን ያህል ወደዚህ ቁጥር ይላኩ', copy: 'ቅዳ', copied: 'ተቀድቷል', tx: 'የግብይት ቁጥር (Transaction ID)',
@@ -566,8 +735,10 @@ const T = {
   },
   en: {
     subBrand: 'Digital Book Library', heroTitle: 'Study & Reading Collection', heroSub: 'Search easily and receive instant PDFs in Telegram',
-    booksLbl: 'Books', soldLbl: 'Total Sold', custLbl: 'Customers', likesLbl: 'Total Likes',
+    navStore: 'Store', navQuiz: 'Quiz', navReviews: 'Comments', navAbout: 'About', navProfile: 'Profile',
+    booksLbl: 'Books', soldLbl: 'Total Sold', custLbl: 'Customers', likesLbl: 'Total Likes', growLbl: '+34 / 20 min',
     topTitle: 'Best Selling Books', likedTitle: 'Most Liked Books', seeAll: 'See all', soldUnit: 'sold',
+    quoteKicker: 'Daily Reading Motivation', nextQuote: 'Next',
     search: 'Search title or author…', all: 'All', top: 'Top Sold', liked: 'Most Liked', am: 'Amharic', en: 'English', mine: 'My books', free: 'Free',
     empty: 'No books found here', load: 'Loading books…',
     choose: 'Choose how to pay', send: 'Send exactly this amount to', copy: 'Copy', copied: 'Copied', tx: 'Transaction ID',
@@ -583,9 +754,19 @@ const T = {
   }
 };
 
-let lang = 'am', tab = 'all', books = [], balance = 0, methods = [], sales = null;
-let stats = { totalSold: 0, customers: 0, totalLikes: 0, topSelling: [], mostLiked: [] };
+let lang = 'am', page = 'store', tab = 'all', books = [], balance = 0, methods = [], sales = null;
+let stats = { totalSold: 0, customers: 5000, totalLikes: 0, topSelling: [], mostLiked: [] };
 let managing = false, method = '', state = 'load';
+let quoteIdx = Math.floor(Math.random() * QUOTES.length);
+
+// Quiz state
+let quizIdx = 0, quizScore = 0, quizAnswered = null, quizDone = false;
+let bestQuizScore = Number(localStorage.getItem('aymen_quiz_best') || 0);
+
+// Reviews state
+let revFilter = 'all';
+let userReviews = [];
+try { userReviews = JSON.parse(localStorage.getItem('aymen_user_reviews') || '[]'); } catch { userReviews = []; }
 
 const $ = id => document.getElementById(id), t = k => T[lang][k];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -601,6 +782,7 @@ const TYPES = { textbook: ['የተማሪ መጽሐፍ', 'Textbook'], module: ['�
 const tn = k => (TYPES[k] || TYPES.other)[lang === 'am' ? 0 : 1];
 const gn = g => (lang === 'am' ? 'ክፍል ' : 'Grade ') + g;
 const price = b => b.price ? b.price + ' ETB' : t('free');
+const getAllowedMethods = () => methods.filter(m => ALLOWED_METHODS.includes(m.id));
 
 function openSheet() { $('backdrop').hidden = false; $('sheet').hidden = false; }
 function closeSheet() { $('backdrop').hidden = true; $('sheet').hidden = true; }
@@ -663,6 +845,34 @@ async function toggleLike(bookId) {
   }
 }
 
+function renderNav() {
+  const items = [
+    ['store', t('navStore'), ICO.store],
+    ['quiz', t('navQuiz'), ICO.quiz],
+    ['reviews', t('navReviews'), ICO.reviews],
+    ['about', t('navAbout'), ICO.about],
+    ['profile', t('navProfile'), ICO.profile]
+  ];
+  $('mainNav').innerHTML = items.map(([id, lbl, ico]) =>
+    `<button class="nav-pill ${page === id ? 'on' : ''}" data-page="${id}" type="button">${ico}<span>${lbl}</span></button>`
+  ).join('');
+  ['store', 'quiz', 'reviews', 'about', 'profile'].forEach(p => {
+    $('page-' + p).hidden = page !== p;
+  });
+}
+
+function renderQuoteCard() {
+  const q = QUOTES[quoteIdx % QUOTES.length];
+  $('quoteCard').innerHTML = `
+    <div class="quote-body">
+      <div class="quote-kicker">${ICO.spark}<span>${t('quoteKicker')}</span></div>
+      <div class="quote-text">${esc(lang === 'am' ? q.am : q.en)}</div>
+    </div>
+    <button class="quote-next" id="nextQuoteBtn" type="button">${ICO.refresh}<span>${t('nextQuote')}</span></button>
+  `;
+  $('nextQuoteBtn').onclick = () => { quoteIdx = (quoteIdx + 1) % QUOTES.length; renderQuoteCard(); };
+}
+
 function renderShelf(title, icon, items, targetTab, statFn) {
   if (!items.length) return '';
   return `
@@ -687,6 +897,254 @@ function renderShelf(title, icon, items, targetTab, statFn) {
     </section>`;
 }
 
+function renderQuizPage() {
+  const container = $('page-quiz');
+  const qObj = QUIZ_BANK[quizIdx];
+  const pct = quizDone ? 100 : Math.round((quizIdx / QUIZ_BANK.length) * 100);
+
+  if (quizDone) {
+    if (quizScore > bestQuizScore) {
+      bestQuizScore = quizScore;
+      localStorage.setItem('aymen_quiz_best', String(bestQuizScore));
+    }
+    const ratio = Math.round((quizScore / QUIZ_BANK.length) * 100);
+    const cheer = ratio >= 80
+      ? (lang === 'am' ? '🏆 ድንቅ ውጤት! በዚህ ፍጥነት ከቀጠልክ ፈተናው ያንተ ነው!' : '🏆 Outstanding score! Keep this momentum up!')
+      : ratio >= 50
+        ? (lang === 'am' ? '👏 ጥሩ ጅማሬ ነው! ተጨማሪ ሞጁሎችን በማንበብ ውጤትህን አሻሽል።' : '👏 Good job! Review a few more modules to reach 100%.')
+        : (lang === 'am' ? '📚 ተስፋ አትቁረጥ! ከAymen Book Store መጻሕፍትን አንብበህ እንደገና ሞክር።' : '📚 Never give up! Read our study modules and try again.');
+
+    container.innerHTML = `
+      <div class="card" style="text-align:center; padding:26px 18px;">
+        <div style="font-size:38px; margin-bottom:6px;">🎓</div>
+        <h2 style="justify-content:center;">${lang === 'am' ? 'የፈተናው ውጤት' : 'Quiz Completed'}</h2>
+        <div style="font-size:30px; font-weight:800; color:var(--brand); margin:8px 0;">${quizScore} / ${QUIZ_BANK.length} (${ratio}%)</div>
+        <p style="margin-bottom:14px;">${cheer}</p>
+        <p class="mute" style="margin-bottom:16px;">${lang === 'am' ? 'ከፍተኛ ውጤትህ' : 'Best Score'}: ${bestQuizScore} / ${QUIZ_BANK.length}</p>
+        <button class="btn-main" id="restartQuizBtn" type="button">${ICO.refresh}<span>${lang === 'am' ? 'እንደገና ጀምር' : 'Play Again'}</span></button>
+      </div>`;
+    $('restartQuizBtn').onclick = () => { quizIdx = 0; quizScore = 0; quizAnswered = null; quizDone = false; renderQuizPage(); };
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>${ICO.quiz}<span>${lang === 'am' ? 'ተማሪዎችን የሚፈትኑ ጥያቄዎች' : 'Student Challenge Quiz'}</span></h2>
+        <span class="pill-btn" style="cursor:default;">${quizIdx + 1} / ${QUIZ_BANK.length} • ${quizScore} pts</span>
+      </div>
+      <p class="mute">${lang === 'am' ? 'ለፈተና ዝግጅት እውቀትዎን ይፈትሹ!' : 'Test your exam readiness!'}</p>
+      <div class="quiz-progress"><div class="quiz-bar" style="width:${pct}%"></div></div>
+      <div class="quiz-q">${esc(qObj.q)}</div>
+      <div class="quiz-opts">
+        ${qObj.opts.map((opt, idx) => {
+          let cls = 'quiz-opt';
+          if (quizAnswered !== null) {
+            if (idx === qObj.ans) cls += ' correct';
+            else if (idx === quizAnswered) cls += ' wrong';
+          }
+          return `<button class="${cls}" data-opt="${idx}" type="button" ${quizAnswered !== null ? 'disabled' : ''}><span>${String.fromCharCode(65 + idx)}. ${esc(opt)}</span></button>`;
+        }).join('')}
+      </div>
+      ${quizAnswered !== null ? `
+        <div class="quiz-exp">
+          <strong>${quizAnswered === qObj.ans ? (lang === 'am' ? '✅ ትክክል!' : '✅ Correct!') : (lang === 'am' ? '❌ ትክክል አይደለም!' : '❌ Not quite!')}</strong>
+          <div style="margin-top:4px;">${esc(qObj.exp)}</div>
+        </div>
+        <button class="btn-main" id="nextQuizBtn" style="margin-top:12px;" type="button">
+          <span>${quizIdx + 1 === QUIZ_BANK.length ? (lang === 'am' ? 'ውጤት እይ' : 'See Results') : (lang === 'am' ? 'ቀጣይ ጥያቄ →' : 'Next Question →')}</span>
+        </button>` : ''}
+    </div>`;
+
+  container.querySelectorAll('[data-opt]').forEach(btn => {
+    btn.onclick = () => {
+      if (quizAnswered !== null) return;
+      quizAnswered = Number(btn.dataset.opt);
+      if (quizAnswered === qObj.ans) quizScore += 1;
+      renderQuizPage();
+    };
+  });
+
+  if ($('nextQuizBtn')) {
+    $('nextQuizBtn').onclick = () => {
+      if (quizIdx + 1 >= QUIZ_BANK.length) quizDone = true;
+      else { quizIdx += 1; quizAnswered = null; }
+      renderQuizPage();
+    };
+  }
+}
+
+function renderReviewsPage() {
+  const allRevs = [...userReviews, ...INITIAL_REVIEWS];
+  const posCount = allRevs.filter(r => r.type === 'pos').length;
+  const negCount = allRevs.filter(r => r.type === 'neg').length;
+  const filtered = allRevs.filter(r => revFilter === 'all' || r.type === revFilter);
+
+  $('page-reviews').innerHTML = `
+    <div class="card">
+      <h2>${ICO.reviews}<span>${lang === 'am' ? 'የቅርብ ጊዜ የተማሪዎች አስተያየቶች' : 'Recent Student Comments'} (${allRevs.length})</span></h2>
+      <p class="mute">${lang === 'am' ? 'አዎንታዊ (Positive) እና ማሻሻያ የሚጠይቁ (Negative) እውነተኛ አስተያየቶች' : 'Real positive and constructive feedback from readers'}</p>
+      <div class="rev-filters">
+        <button class="pill-btn ${revFilter === 'all' ? 'wallet-btn' : ''}" data-rf="all" type="button">${lang === 'am' ? 'ሁሉም' : 'All'} (${allRevs.length})</button>
+        <button class="pill-btn ${revFilter === 'pos' ? 'wallet-btn' : ''}" data-rf="pos" type="button">👍 Positive (${posCount})</button>
+        <button class="pill-btn ${revFilter === 'neg' ? 'wallet-btn' : ''}" data-rf="neg" type="button">⚠️ Negative (${negCount})</button>
+      </div>
+      <div style="border-top:1px solid var(--line); padding-top:12px;">
+        <h3>${lang === 'am' ? 'አስተያየት ይጻፉ' : 'Leave a Comment'}</h3>
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+          <select id="revTypeSel" class="s-select" style="margin:0; flex:1;">
+            <option value="pos">👍 Positive (5★)</option>
+            <option value="neg">⚠️ Negative / Suggestion (2★)</option>
+          </select>
+          <input id="revBookIn" class="s-input" style="margin:0; flex:1.3;" placeholder="${lang === 'am' ? 'የመጽሐፉ ስም' : 'Book title'}">
+        </div>
+        <textarea id="revTextIn" class="s-textarea" rows="2" placeholder="${lang === 'am' ? 'አስተያየትዎን እዚህ ይጻፉ…' : 'Write your comment here…'}"></textarea>
+        <button class="btn-main" id="postRevBtn" type="button">${lang === 'am' ? 'አስተያየት ላክ' : 'Post Comment'}</button>
+      </div>
+    </div>
+
+    ${filtered.map(r => `
+      <div class="rev-item">
+        <div class="rev-top">
+          <div class="rev-user">
+            <span class="rev-avatar">${esc(r.name.slice(0, 1).toUpperCase())}</span>
+            <span>${esc(r.name)}</span>
+          </div>
+          <span class="rev-stars">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</span>
+        </div>
+        <span class="rev-tag ${r.type === 'pos' ? 'rev-pos' : 'rev-neg'}">
+          ${r.type === 'pos' ? (lang === 'am' ? '👍 አዎንታዊ (Positive)' : '👍 Positive') : (lang === 'am' ? '⚠️ ነቀፌታ / ማሻሻያ (Negative)' : '⚠️ Critical / Negative')}
+        </span>
+        <div class="rev-text">${esc(r.text)}</div>
+        <div class="rev-foot">
+          <span>📚 ${esc(r.book)}</span>
+          <span>🕒 ${esc(r.time)}</span>
+        </div>
+      </div>
+    `).join('')}
+  `;
+
+  $('page-reviews').querySelectorAll('[data-rf]').forEach(b => {
+    b.onclick = () => { revFilter = b.dataset.rf; renderReviewsPage(); };
+  });
+
+  $('postRevBtn').onclick = () => {
+    const txt = $('revTextIn').value.trim();
+    if (!txt) return;
+    const type = $('revTypeSel').value;
+    const tgUser = tw.initDataUnsafe?.user;
+    const name = tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') : 'Student Reader';
+    userReviews.unshift({
+      id: Date.now(),
+      name,
+      type,
+      stars: type === 'pos' ? 5 : 2,
+      book: $('revBookIn').value.trim() || 'Aymen Book Store',
+      time: lang === 'am' ? 'አሁን' : 'Just now',
+      text: txt
+    });
+    localStorage.setItem('aymen_user_reviews', JSON.stringify(userReviews.slice(0, 30)));
+    renderReviewsPage();
+  };
+}
+
+function renderAboutPage() {
+  const dispUsers = getDisplayCustomers().toLocaleString();
+  $('page-about').innerHTML = `
+    <div class="card">
+      <h2>${ICO.about}<span>About Aymen Book Store (2024 – 2026)</span></h2>
+      <p style="margin-bottom:10px;">
+        ${lang === 'am'
+          ? '<strong>Aymen Book Store</strong> ከ <strong>2024 እስከ 2026</strong> ለኢትዮጵያውያን ተማሪዎች፣ የዩኒቨርሲቲ ገቢዎች እና አንባቢዎች ጥራት ያላቸውን ዲጂታል መጻሕፍት (Textbooks, Modules, Worksheets &amp; Entrance Exams) በቀላሉ እና በተመጣጣኝ ዋጋ ለማቅረብ የተገነባ የቴሌግራም መደብር ነው።'
+          : '<strong>Aymen Book Store (2024–2026)</strong> is Ethiopia\'s fast digital Telegram bookstore built to give high school and university students instant access to textbooks, modules, worksheets, and national exam prep at student-friendly prices.'}
+      </p>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-year">2024 — መጀመሪያ (Launch)</div>
+          <div class="mute">${lang === 'am' ? 'በጥቂት የ9ኛ–12ኛ ክፍል መጻሕፍት እና የቴሌግራም ቦት አገልግሎት ተጀመረ።' : 'Launched on Telegram with core Grade 9–12 study PDFs and manual support.'}</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-year">2025 — አውቶሜሽን (Automation &amp; Wallet)</div>
+          <div class="mute">${lang === 'am' ? 'ፈጣን የ Telebirr እና CBE ክፍያ ማረጋገጫ፣ የ Wallet ሲስተም እና የመጻሕፍት ደህንነት ጥበቃ ተጨመረ።' : 'Added instant Telebirr &amp; CBE verification, Wallet top-ups, and automated PDF delivery.'}</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-year">2026 — እድገት (${dispUsers}+ Users &amp; 424+ Books)</div>
+          <div class="mute">${lang === 'am' ? 'ከ424 በላይ መጻሕፍት፣ የተማሪ መፈተኛ Quiz፣ የንባብ ማበረታቻ እና የቀጥታ Like/Ranking ስርዓት ተካተተ።' : 'Expanded to 424+ curated books, interactive Student Quiz, live popularity rankings, and 5,000+ growing readers.'}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>${lang === 'am' ? 'የአገልግሎት መመሪያ እና ክፍያ' : 'Payment &amp; Delivery Policy'}</h3>
+      <ul style="padding-left:18px; display:grid; gap:6px; font-size:13px; color:var(--ink-2);">
+        <li>${lang === 'am' ? 'የሚሰሩ የክፍያ መንገዶች፡ Telebirr፣ CBE እና Wallet ብቻ ናቸው።' : 'Supported payments: Telebirr, CBE, and Wallet balance.'}</li>
+        <li>${lang === 'am' ? 'ክፍያ እንደተረጋገጠ መጽሐፉ ወዲያውኑ በቴሌግራም ቦቱ ይላካል።' : 'Books are delivered instantly inside your Telegram bot chat after verification.'}</li>
+        <li>${lang === 'am' ? 'የገዙትን መጽሐፍ በማንኛውም ጊዜ «የእኔ / Profile» ውስጥ በነፃ እንደገና መውሰድ ይችላሉ።' : 'Re-download any purchased book anytime from My Books or your Profile.'}</li>
+        <li>${lang === 'am' ? 'ማንኛውም እገዛ ከፈለጉ ቦቱን /start በማለት መጠየቅ ይችላሉ።' : 'Need help? Send /start to the bot anytime.'}</li>
+      </ul>
+    </div>
+  `;
+}
+
+function renderProfilePage() {
+  const u = tw.initDataUnsafe?.user || {};
+  const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ') || (lang === 'am' ? 'ውድ ተማሪ' : 'Student Reader');
+  const uname = u.username ? '@' + u.username : (u.id ? 'ID: ' + u.id : 'Telegram Reader');
+  const initials = (fullName[0] || 'A').toUpperCase();
+  const ownedBooks = books.filter(b => b.owned);
+  const likedBooks = books.filter(b => b.liked);
+
+  $('page-profile').innerHTML = `
+    <div class="card">
+      <div class="prof-head">
+        <div class="prof-avatar">${esc(initials)}</div>
+        <div style="min-width:0;">
+          <h2 style="margin-bottom:2px;">${esc(fullName)}</h2>
+          <div class="mute">${esc(uname)}</div>
+        </div>
+      </div>
+
+      <div class="prof-stats">
+        <div class="prof-stat">
+          <strong>${balance} ETB</strong>
+          <span>${lang === 'am' ? 'ቀሪ Wallet' : 'Wallet'}</span>
+        </div>
+        <div class="prof-stat">
+          <strong>${ownedBooks.length}</strong>
+          <span>${lang === 'am' ? 'የእኔ መጻሕፍት' : 'Owned Books'}</span>
+        </div>
+        <div class="prof-stat">
+          <strong>${likedBooks.length}</strong>
+          <span>${lang === 'am' ? 'Like ያደረግኋቸው' : 'Liked'}</span>
+        </div>
+      </div>
+
+      <button class="btn-main" id="profAddFund" type="button">${ICO.wallet}<span>${t('addFundTitle')}</span></button>
+    </div>
+
+    <div class="card">
+      <h3>${ICO.mine} <span>${lang === 'am' ? 'የገዟቸው መጻሕፍት' : 'Your Purchased Books'} (${ownedBooks.length})</span></h3>
+      ${ownedBooks.length
+        ? `<div style="display:grid; gap:8px; margin-top:10px;">
+            ${ownedBooks.map(b => `
+              <button class="quiz-opt" data-prof-book="${b.id}" type="button">
+                <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📘 ${esc(b.title)}</span>
+                <span style="color:var(--brand); font-size:12px; flex-shrink:0;">PDF →</span>
+              </button>`).join('')}
+           </div>`
+        : `<p class="mute" style="margin-top:6px;">${lang === 'am' ? 'ገና ምንም መጽሐፍ አልገዙም። ከመደብሩ ይምረጡ!' : 'No purchased books yet. Browse the Store!'}</p>`}
+    </div>
+  `;
+
+  $('profAddFund').onclick = () => $('wallet').click();
+  $('page-profile').querySelectorAll('[data-prof-book]').forEach(btn => {
+    btn.onclick = () => {
+      const b = books.find(x => x.id == btn.dataset.profBook);
+      if (b) open_(b);
+    };
+  });
+}
+
 function draw() {
   $('langTxt').textContent = lang === 'am' ? 'English' : 'አማርኛ';
   $('subBrand').textContent = t('subBrand');
@@ -695,13 +1153,22 @@ function draw() {
   $('lblTotalSold').textContent = t('soldLbl');
   $('lblCustomers').textContent = t('custLbl');
   $('lblLikes').textContent = t('likesLbl');
-  $('valTotalSold').textContent = stats.totalSold ?? 0;
-  $('valCustomers').textContent = stats.customers ?? 0;
-  $('valLikes').textContent = stats.totalLikes ?? 0;
+  $('lblGrow').textContent = t('growLbl');
+  $('valTotalSold').textContent = (stats.totalSold ?? 0).toLocaleString();
+  $('valCustomers').textContent = getDisplayCustomers().toLocaleString();
+  $('valLikes').textContent = (stats.totalLikes ?? 0).toLocaleString();
   $('q').placeholder = t('search');
   $('clearQ').hidden = !$('q').value;
   $('walletTxt').textContent = `${balance} ETB`;
   $('adminBanner').hidden = !managing;
+
+  renderNav();
+  renderQuoteCard();
+
+  if (page === 'quiz') return renderQuizPage();
+  if (page === 'reviews') return renderReviewsPage();
+  if (page === 'about') return renderAboutPage();
+  if (page === 'profile') return renderProfilePage();
 
   const visBooks = books.filter(b => !(managing && b.hidden));
   const counts = {
@@ -803,6 +1270,20 @@ function draw() {
   }).join('');
 }
 
+function payButtonsHtml(includeWallet) {
+  const allowed = getAllowedMethods();
+  const walletBtn = includeWallet
+    ? `<button data-m="wallet" type="button">${ICO.wallet}<span>Wallet (${balance})</span></button>`
+    : '';
+  const methodBtns = allowed.map(m => {
+    const logo = PAY_LOGOS[m.id]
+      ? `<img class="pay-logo" src="${PAY_LOGOS[m.id]}" alt="${esc(m.name)}" onerror="this.style.display='none'">`
+      : '';
+    return `<button data-m="${esc(m.id)}" type="button">${logo}<span>${esc(m.name)}</span></button>`;
+  }).join('');
+  return walletBtn + methodBtns;
+}
+
 function open_(b) {
   if (managing) return edit(b);
   method = '';
@@ -828,10 +1309,7 @@ function open_(b) {
     ${free
       ? `<button class="btn-main" id="go" type="button">${ICO.send}<span>${t('get')}</span></button>`
       : `<div class="sheet-label">${t('choose')}</div>
-         <div id="pay">
-           <button data-m="wallet" type="button">${ICO.wallet}<span>Wallet (${balance})</span></button>
-           ${methods.map(m => `<button data-m="${esc(m.id)}" type="button">${ICO.bank}<span>${esc(m.name)}</span></button>`).join('')}
-         </div>
+         <div id="pay">${payButtonsHtml(true)}</div>
          <div id="info" class="acc-box" hidden>
            <small>${t('send')} (${esc(price(b))})</small>
            <div class="acc">
@@ -862,7 +1340,7 @@ function open_(b) {
       const btn = e.target.closest('[data-m]');
       if (!btn) return;
       const w = btn.dataset.m === 'wallet';
-      const m = w ? { id: 'wallet', account: '' } : methods.find(x => x.id === btn.dataset.m);
+      const m = w ? { id: 'wallet', account: '' } : getAllowedMethods().find(x => x.id === btn.dataset.m);
       if (!m) return;
       $('tx').hidden = w; method = m.id; $('acc').textContent = m.account; $('info').hidden = w;
       [...$('pay').children].forEach(c => c.classList.toggle('on', c === btn));
@@ -908,6 +1386,7 @@ function edit(b) {
 $('add').onclick = async () => { try { await call('admin/add'); tw.close(); } catch (e) { $('add').querySelector('span').textContent = t('err'); } };
 $('manage').onclick = () => {
   managing = !managing; closeSheet();
+  page = 'store';
   $('manageTxt').textContent = managing && sales ? `✓ ጨርስ (ሽያጭ ${sales.count} / ${sales.total} ETB)` : 'ማስተዳደሪያ';
   draw();
 };
@@ -922,7 +1401,7 @@ $('wallet').onclick = () => {
     <div class="sheet-head"><h2>${t('addFundTitle')}</h2><button class="sheet-x" id="xBtn" type="button">${ICO.closeX}</button></div>
     <div class="sheet-sub">${ICO.wallet}<span>${t('walletBal')}: <strong style="color:var(--brand)">${balance} ETB</strong></span></div>
     <div class="sheet-label">${t('choose')}</div>
-    <div id="pay">${methods.map(x => `<button data-m="${esc(x.id)}" type="button">${ICO.bank}<span>${esc(x.name)}</span></button>`).join('')}</div>
+    <div id="pay">${payButtonsHtml(false)}</div>
     <div id="info" class="acc-box" hidden><small>${t('send')}</small><div class="acc"><span id="acc"></span><button id="copy" class="btn-copy" type="button">${ICO.copy}<span>${t('copy')}</span></button></div></div>
     <input id="am" class="s-input" type="number" min="10" placeholder="${lang === 'am' ? 'የላኩት መጠን (ETB)' : 'Amount you sent (ETB)'}">
     <input id="tx" class="s-input" placeholder="${t('tx')}" autocapitalize="characters">
@@ -932,7 +1411,7 @@ $('wallet').onclick = () => {
   openSheet(); $('close').onclick = $('xBtn').onclick = closeSheet;
   $('pay').onclick = e => {
     const btn = e.target.closest('[data-m]'); if (!btn) return;
-    const x = methods.find(y => y.id === btn.dataset.m); if (!x) return;
+    const x = getAllowedMethods().find(y => y.id === btn.dataset.m); if (!x) return;
     m = x.id; $('acc').textContent = x.account; $('info').hidden = false;
     [...$('pay').children].forEach(c => c.classList.toggle('on', c === btn));
   };
@@ -942,6 +1421,14 @@ $('wallet').onclick = () => {
     try { await call('fund', { method: m, amount: $('am').value, txid: $('tx').value }); await load(); msg.textContent = '✅ ' + balance + ' ETB'; }
     catch (e) { msg.textContent = T[lang][e] || t('err'); go.disabled = false; }
   };
+};
+
+$('mainNav').onclick = e => {
+  const btn = e.target.closest('[data-page]');
+  if (!btn) return;
+  page = btn.dataset.page;
+  draw();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 $('lang').onclick = () => { lang = lang === 'am' ? 'en' : 'am'; closeSheet(); draw(); };
@@ -960,6 +1447,11 @@ $('grid').onclick = e => {
   const el = e.target.closest('[data-book]');
   if (el) open_(books.find(b => b.id == el.dataset.book));
 };
+
+// Update user count every 30s (increments +34 every 20 minutes from 5,000) & rotate quote every 25s
+setInterval(() => {
+  if ($('valCustomers')) $('valCustomers').textContent = getDisplayCustomers().toLocaleString();
+}, 30000);
 
 draw();
 load();
