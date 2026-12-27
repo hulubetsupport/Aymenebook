@@ -16,10 +16,11 @@
     --mute: #647a74;
     --line: rgba(15, 32, 28, 0.09);
     --brand: #0c6b52;
-    --brand-2: #09523f;
     --brand-soft: rgba(12, 107, 82, 0.11);
     --gold: #d99b1e;
     --gold-soft: rgba(217, 155, 30, 0.14);
+    --rose: #e11d48;
+    --rose-soft: rgba(225, 29, 72, 0.12);
     --danger: #c62828;
     --danger-soft: rgba(198, 40, 40, 0.1);
     --shadow-sm: 0 2px 8px rgba(15, 32, 28, 0.05);
@@ -41,10 +42,11 @@
       --mute: #809992;
       --line: rgba(235, 243, 240, 0.10);
       --brand: #27a782;
-      --brand-2: #1f8a6b;
       --brand-soft: rgba(39, 167, 130, 0.16);
       --gold: #f0b43a;
       --gold-soft: rgba(240, 180, 58, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.16);
       --danger: #ef5350;
       --danger-soft: rgba(239, 83, 80, 0.15);
       --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
@@ -64,18 +66,10 @@
   }
 
   body.isadmin { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
-
   [hidden] { display: none !important; }
+  .svg { width: 18px; height: 18px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
 
-  .svg {
-    width: 18px;
-    height: 18px;
-    display: inline-block;
-    vertical-align: middle;
-    flex-shrink: 0;
-  }
-
-  /* Sticky App Header */
+  /* Header */
   .app-header {
     position: sticky;
     top: 0;
@@ -96,758 +90,320 @@
     margin: 0 auto;
   }
 
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-  }
-
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .brand-mark {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
+    width: 38px; height: 38px; border-radius: 12px;
     background: linear-gradient(135deg, var(--brand) 0%, #074736 100%);
-    color: #fff;
-    display: grid;
-    place-items: center;
-    box-shadow: 0 4px 12px rgba(12, 107, 82, 0.28);
-    flex-shrink: 0;
+    color: #fff; display: grid; place-items: center;
+    box-shadow: 0 4px 12px rgba(12, 107, 82, 0.28); flex-shrink: 0;
   }
 
-  .brand-text h1 {
-    font-size: 16.5px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  .brand-text h1 { font-size: 16.5px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-text span { display: block; font-size: 11px; color: var(--mute); font-weight: 500; }
 
-  .brand-text span {
-    display: block;
-    font-size: 11px;
-    color: var(--mute);
-    font-weight: 500;
-  }
-
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    flex-shrink: 0;
-  }
-
+  .header-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
   .pill-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    border: 1px solid var(--line);
-    background: var(--bg-elev);
-    color: var(--ink);
-    border-radius: 999px;
-    padding: 7px 11px;
-    font: inherit;
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    box-shadow: var(--shadow-sm);
-    transition: transform 0.12s ease, background 0.15s ease;
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line); background: var(--bg-elev); color: var(--ink);
+    border-radius: 999px; padding: 7px 11px; font: inherit; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; box-shadow: var(--shadow-sm);
   }
-
   .pill-btn:active { transform: scale(0.96); }
+  .wallet-btn { background: var(--brand-soft); border-color: color-mix(in srgb, var(--brand) 28%, transparent); color: var(--brand); }
+  .wallet-plus { width: 16px; height: 16px; border-radius: 999px; background: var(--brand); color: #fff; display: grid; place-items: center; }
 
-  .wallet-btn {
-    background: var(--brand-soft);
-    border-color: color-mix(in srgb, var(--brand) 28%, transparent);
-    color: var(--brand);
-  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 12px 14px 0; }
 
-  .wallet-plus {
-    width: 16px;
-    height: 16px;
-    border-radius: 999px;
-    background: var(--brand);
-    color: #fff;
-    display: grid;
-    place-items: center;
-  }
-
-  /* Main Container */
-  .wrap {
-    max-width: 960px;
-    margin: 0 auto;
-    padding: 12px 14px 0;
-  }
-
-  /* Hero / Quick Banner */
+  /* Hero + Live Store Stats */
   .hero-strip {
     background: linear-gradient(135deg, var(--brand) 0%, #094a39 100%);
-    color: #fff;
-    border-radius: var(--r-lg);
-    padding: 14px 16px;
+    color: #fff; border-radius: var(--r-lg); padding: 14px 16px;
+    margin-bottom: 12px; box-shadow: var(--shadow-md); position: relative; overflow: hidden;
+  }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .hero-info h2 { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  .hero-info p { font-size: 12px; opacity: 0.86; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.24);
+    border-radius: 12px; padding: 6px 10px; font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .stat-pill {
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 12px;
+    padding: 8px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .stat-pill-top {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    opacity: 0.88;
+    font-weight: 500;
+  }
+
+  .stat-pill strong {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  /* Spotlight Shelves (Top Selling & Most Liked) */
+  .shelf { margin: 14px 0 10px; }
+  .shelf-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
-    box-shadow: var(--shadow-md);
-    position: relative;
-    overflow: hidden;
+    margin-bottom: 8px;
   }
-
-  .hero-strip::after {
-    content: "";
-    position: absolute;
-    right: -24px;
-    top: -28px;
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
-    pointer-events: none;
-  }
-
-  .hero-info h2 {
-    font-size: 15px;
-    font-weight: 700;
-    margin-bottom: 2px;
-  }
-
-  .hero-info p {
-    font-size: 12px;
-    opacity: 0.86;
-  }
-
-  .hero-badge {
+  .shelf-title {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    border-radius: 12px;
-    padding: 7px 11px;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  /* Admin Mode Banner */
-  .admin-banner {
-    background: var(--gold-soft);
-    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
-    color: var(--ink);
-    border-radius: var(--r-md);
-    padding: 10px 12px;
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 12.5px;
-    font-weight: 600;
-  }
-
-  /* Search Box */
-  .search-wrap {
-    position: relative;
-    margin-bottom: 12px;
-  }
-
-  .search-icon {
-    position: absolute;
-    left: 13px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--mute);
-    pointer-events: none;
-  }
-
-  #q {
-    width: 100%;
-    background: var(--bg-elev);
-    color: var(--ink);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    padding: 11px 38px 11px 40px;
-    font: inherit;
     font-size: 14px;
-    box-shadow: var(--shadow-sm);
-    outline: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    font-weight: 700;
+    color: var(--ink);
   }
-
-  #q:focus {
-    border-color: var(--brand);
-    box-shadow: 0 0 0 3px var(--brand-soft);
-  }
-
-  #q::placeholder { color: var(--mute); }
-
-  .clear-btn {
-    position: absolute;
-    right: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 28px;
-    height: 28px;
-    border-radius: 999px;
+  .shelf-more {
     border: 0;
-    background: var(--bg-soft);
-    color: var(--mute);
-    display: grid;
-    place-items: center;
+    background: none;
+    color: var(--brand);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
     cursor: pointer;
   }
-
-  /* Category Tabs */
-  #tabs {
+  .shelf-row {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     overflow-x: auto;
-    padding: 2px 0 8px;
+    padding-bottom: 6px;
     scrollbar-width: none;
   }
-
-  #tabs::-webkit-scrollbar { display: none; }
-
-  #tabs button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-    border: 1px solid var(--line);
+  .shelf-row::-webkit-scrollbar { display: none; }
+  .mini-card {
+    flex: 0 0 126px;
     background: var(--bg-elev);
-    color: var(--ink-2);
-    border-radius: 999px;
-    padding: 7px 13px;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  #tabs button .tab-count {
-    font-size: 11px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: var(--bg-soft);
-    color: var(--mute);
-  }
-
-  #tabs button.on {
-    background: var(--ink);
-    color: var(--bg);
-    border-color: var(--ink);
-  }
-
-  #tabs button.on .tab-count {
-    background: rgba(255, 255, 255, 0.2);
-    color: inherit;
-  }
-
-  /* Filter Row */
-  .filters-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin: 4px 0 14px;
-  }
-
-  .select-wrap {
-    position: relative;
-  }
-
-  .select-wrap .sel-ico {
-    position: absolute;
-    left: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--mute);
-    pointer-events: none;
-  }
-
-  .select-wrap .sel-chev {
-    position: absolute;
-    right: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--mute);
-    pointer-events: none;
-  }
-
-  .select-wrap select {
-    width: 100%;
-    appearance: none;
-    -webkit-appearance: none;
-    background: var(--bg-elev);
-    color: var(--ink);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
-    padding: 9px 28px 9px 32px;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    outline: none;
-  }
-
-  /* Books Grid */
-  #grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 12px;
-  }
-
-  @media (min-width: 560px) {
-    #grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 18px 14px; }
-  }
-
-  .book {
-    border: 1px solid var(--line);
-    background: var(--bg-elev);
-    border-radius: var(--r-md);
-    padding: 9px;
-    text-align: left;
+    border-radius: 12px;
+    padding: 7px;
     display: flex;
     flex-direction: column;
     cursor: pointer;
     box-shadow: var(--shadow-sm);
-    transition: transform 0.14s ease, box-shadow 0.14s ease;
-    position: relative;
-    min-width: 0;
+    text-align: left;
   }
-
-  .book:active { transform: scale(0.97); }
-
-  .cover-box {
-    position: relative;
+  .mini-cover {
     width: 100%;
-    aspect-ratio: 2 / 2.75;
-    border-radius: 4px 10px 10px 4px;
+    aspect-ratio: 2 / 2.6;
+    border-radius: 4px 8px 8px 4px;
     overflow: hidden;
-    margin-bottom: 9px;
-    box-shadow: inset 6px 0 0 rgba(0, 0, 0, 0.18), 0 4px 10px rgba(0, 0, 0, 0.10);
-  }
-
-  .cover-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-
-  .cover-gen {
-    width: 100%;
-    height: 100%;
-    padding: 13px 11px 12px 15px;
-    color: #fff;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
     position: relative;
-    border-bottom: 4px solid var(--gold);
+    margin-bottom: 6px;
   }
-
-  .cover-gen::before {
-    content: "";
-    position: absolute;
-    left: 0; top: 0; bottom: 0;
-    width: 7px;
-    background: rgba(0, 0, 0, 0.24);
-  }
-
-  .cover-gen b {
-    font-family: 'Noto Serif Ethiopic', serif;
-    font-size: 15.5px;
-    line-height: 1.35;
-    display: -webkit-box;
-    -webkit-line-clamp: 4;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-    position: relative;
-    z-index: 1;
-  }
-
-  .cover-author {
-    font-size: 11px;
-    opacity: 0.85;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    position: relative;
-    z-index: 1;
-  }
-
-  .cover-wm {
-    position: absolute;
-    right: -6px;
-    bottom: 10px;
-    opacity: 0.14;
-    pointer-events: none;
-  }
-
-  .book-badge {
-    position: absolute;
-    top: 7px;
-    right: 7px;
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 3px 7px;
-    border-radius: 999px;
-    font-size: 10.5px;
+  .mini-title {
+    font-size: 12px;
     font-weight: 700;
-    backdrop-filter: blur(8px);
-    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
-  }
-
-  .badge-owned { background: rgba(12, 107, 82, 0.92); color: #fff; }
-  .badge-free { background: rgba(217, 155, 30, 0.94); color: #1b1404; }
-  .badge-edit { background: rgba(15, 23, 42, 0.86); color: #fff; }
-
-  .book-title {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--ink);
-    line-height: 1.3;
+    line-height: 1.25;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
     margin-bottom: 4px;
   }
-
-  .book-meta {
-    font-size: 11.5px;
-    color: var(--mute);
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-bottom: 7px;
-  }
-
-  .book-foot {
+  .mini-stat {
     margin-top: auto;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--mute);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    padding-top: 6px;
-    border-top: 1px dashed var(--line);
   }
 
-  .price-tag {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--brand);
+  /* Admin Banner */
+  .admin-banner {
+    background: var(--gold-soft);
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    border-radius: var(--r-md); padding: 10px 12px; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 600;
   }
 
-  .price-tag.owned { color: var(--brand); display: inline-flex; align-items: center; gap: 4px; }
-
-  .open-chip {
-    width: 24px;
-    height: 24px;
-    border-radius: 7px;
-    background: var(--bg-soft);
-    color: var(--ink-2);
-    display: grid;
-    place-items: center;
+  /* Search & Filters */
+  .search-wrap { position: relative; margin-bottom: 10px; }
+  .search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--mute); pointer-events: none; }
+  #q {
+    width: 100%; background: var(--bg-elev); color: var(--ink); border: 1px solid var(--line);
+    border-radius: var(--r-md); padding: 11px 38px 11px 40px; font: inherit; font-size: 14px;
+    box-shadow: var(--shadow-sm); outline: none;
+  }
+  #q:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .clear-btn {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px; border-radius: 999px; border: 0; background: var(--bg-soft); color: var(--mute);
+    display: grid; place-items: center; cursor: pointer;
   }
 
-  /* Empty / Loading State */
+  #tabs { display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+  #tabs::-webkit-scrollbar { display: none; }
+  #tabs button {
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    border: 1px solid var(--line); background: var(--bg-elev); color: var(--ink-2);
+    border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  #tabs button .tab-count { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: var(--bg-soft); color: var(--mute); }
+  #tabs button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  #tabs button.on .tab-count { background: rgba(255,255,255,0.2); color: inherit; }
+
+  .filters-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 14px; }
+  .select-wrap { position: relative; }
+  .select-wrap .sel-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--mute); pointer-events: none; }
+  .select-wrap .sel-chev { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--mute); pointer-events: none; }
+  .select-wrap select {
+    width: 100%; appearance: none; -webkit-appearance: none;
+    background: var(--bg-elev); color: var(--ink); border: 1px solid var(--line);
+    border-radius: var(--r-sm); padding: 9px 28px 9px 32px; font: inherit; font-size: 13px; font-weight: 500; outline: none;
+  }
+
+  /* Grid */
+  #grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+  @media (min-width: 560px) { #grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 18px 14px; } }
+
+  .book {
+    border: 1px solid var(--line); background: var(--bg-elev); border-radius: var(--r-md);
+    padding: 9px; text-align: left; display: flex; flex-direction: column;
+    cursor: pointer; box-shadow: var(--shadow-sm); position: relative; min-width: 0;
+  }
+
+  .cover-box {
+    position: relative; width: 100%; aspect-ratio: 2 / 2.75; border-radius: 4px 10px 10px 4px;
+    overflow: hidden; margin-bottom: 9px;
+    box-shadow: inset 6px 0 0 rgba(0,0,0,0.18), 0 4px 10px rgba(0,0,0,0.10);
+  }
+  .cover-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cover-gen {
+    width: 100%; height: 100%; padding: 12px 10px 11px 14px; color: #fff;
+    display: flex; flex-direction: column; justify-content: space-between; position: relative;
+    border-bottom: 4px solid var(--gold);
+  }
+  .cover-gen::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: rgba(0,0,0,0.24); }
+  .cover-gen b {
+    font-family: 'Noto Serif Ethiopic', serif; font-size: 14.5px; line-height: 1.35;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+    overflow-wrap: anywhere; position: relative; z-index: 1;
+  }
+  .cover-author { font-size: 11px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; z-index: 1; }
+  .cover-wm { position: absolute; right: -6px; bottom: 8px; opacity: 0.14; pointer-events: none; }
+
+  .book-badge {
+    position: absolute; top: 7px; right: 7px; z-index: 2;
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 3px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+    backdrop-filter: blur(8px); box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  }
+  .badge-owned { background: rgba(12, 107, 82, 0.92); color: #fff; }
+  .badge-free { background: rgba(217, 155, 30, 0.94); color: #1b1404; }
+  .badge-edit { background: rgba(15, 23, 42, 0.86); color: #fff; }
+
+  .sold-pill {
+    position: absolute; bottom: 7px; left: 10px; z-index: 2;
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 700;
+    background: rgba(15, 23, 42, 0.72); color: #fff; backdrop-filter: blur(6px);
+  }
+
+  .book-title {
+    font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px;
+  }
+  .book-meta { font-size: 11px; color: var(--mute); display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+
+  .book-foot {
+    margin-top: auto; display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; padding-top: 6px; border-top: 1px dashed var(--line);
+  }
+  .price-tag { font-size: 12.5px; font-weight: 700; color: var(--brand); }
+  .price-tag.owned { display: inline-flex; align-items: center; gap: 3px; }
+
+  .like-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    border: 1px solid var(--line); background: var(--bg-soft); color: var(--mute);
+    border-radius: 999px; padding: 4px 8px; font: inherit; font-size: 11.5px; font-weight: 700;
+    cursor: pointer; transition: transform 0.12s ease;
+  }
+  .like-btn:active { transform: scale(0.9); }
+  .like-btn.liked {
+    background: var(--rose-soft);
+    border-color: color-mix(in srgb, var(--rose) 35%, transparent);
+    color: var(--rose);
+  }
+
   .state-card {
-    grid-column: 1 / -1;
-    background: var(--bg-elev);
-    border: 1px dashed var(--line);
-    border-radius: var(--r-lg);
-    padding: 36px 20px;
-    text-align: center;
-    color: var(--mute);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
+    grid-column: 1 / -1; background: var(--bg-elev); border: 1px dashed var(--line);
+    border-radius: var(--r-lg); padding: 36px 20px; text-align: center; color: var(--mute);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
   }
-
   .spin { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* Admin Sticky Footer */
+  /* Admin Footer */
   #admin {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 25;
-    display: flex;
-    gap: 8px;
+    position: fixed; inset: auto 0 0; z-index: 25; display: flex; gap: 8px;
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--bg-elev) 92%, transparent);
-    backdrop-filter: blur(12px);
-    border-top: 1px solid var(--line);
-    box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+    backdrop-filter: blur(12px); border-top: 1px solid var(--line);
   }
-
   #admin button {
-    flex: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    border-radius: var(--r-sm);
-    padding: 11px 12px;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    border: 1px solid var(--line);
-    background: var(--bg-soft);
-    color: var(--ink);
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    border-radius: var(--r-sm); padding: 11px 12px; font: inherit; font-size: 13px; font-weight: 700;
+    cursor: pointer; border: 1px solid var(--line); background: var(--bg-soft); color: var(--ink);
   }
+  #admin button.main { background: var(--brand); color: #fff; border: 0; }
 
-  #admin button.main {
-    background: var(--brand);
-    color: #fff;
-    border: 0;
-  }
-
-  /* Bottom Sheet & Backdrop */
-  #backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 39;
-    background: rgba(8, 16, 14, 0.56);
-    backdrop-filter: blur(3px);
-  }
-
+  /* Bottom Sheet */
+  #backdrop { position: fixed; inset: 0; z-index: 39; background: rgba(8, 16, 14, 0.56); backdrop-filter: blur(3px); }
   #sheet {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 40;
-    max-width: 640px;
-    margin: 0 auto;
-    max-height: 88vh;
-    overflow-y: auto;
-    background: var(--bg-elev);
-    border-radius: 22px 22px 0 0;
-    padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
+    position: fixed; inset: auto 0 0; z-index: 40; max-width: 640px; margin: 0 auto;
+    max-height: 88vh; overflow-y: auto; background: var(--bg-elev);
+    border-radius: 22px 22px 0 0; padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
     box-shadow: var(--shadow-lg);
-    animation: slideUp 0.2s ease-out;
   }
-
-  @keyframes slideUp {
-    from { transform: translateY(24px); opacity: 0.5; }
-    to { transform: translateY(0); opacity: 1; }
-  }
-
-  .sheet-handle {
-    width: 40px;
-    height: 4px;
-    border-radius: 999px;
-    background: var(--line);
-    margin: 0 auto 12px;
-  }
-
-  .sheet-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-
-  .sheet-head h2 {
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1.3;
-  }
-
-  .sheet-x {
-    width: 32px;
-    height: 32px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--bg-soft);
-    color: var(--ink);
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-
-  .sheet-sub {
-    color: var(--mute);
-    font-size: 13px;
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .sheet-label {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--ink-2);
-    margin: 10px 0 6px;
-  }
-
-  #pay {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: 8px;
-    margin: 8px 0 12px;
-  }
-
+  .sheet-handle { width: 40px; height: 4px; border-radius: 999px; background: var(--line); margin: 0 auto 12px; }
+  .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .sheet-head h2 { font-size: 18px; font-weight: 700; line-height: 1.3; }
+  .sheet-x { width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-soft); color: var(--ink); display: grid; place-items: center; cursor: pointer; flex-shrink: 0; }
+  .sheet-sub { color: var(--mute); font-size: 13px; margin-bottom: 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .sheet-label { font-size: 12px; font-weight: 700; color: var(--ink-2); margin: 10px 0 6px; }
+  #pay { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 8px 0 12px; }
   #pay button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    border: 1.5px solid var(--line);
-    background: var(--bg);
-    color: var(--ink);
-    border-radius: var(--r-sm);
-    padding: 10px 8px;
-    font: inherit;
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.14s ease;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
+    border-radius: var(--r-sm); padding: 10px 8px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
   }
-
-  #pay button.on {
-    border-color: var(--brand);
-    background: var(--brand-soft);
-    color: var(--brand);
-    box-shadow: 0 0 0 1px var(--brand);
-  }
-
-  .acc-box {
-    background: var(--bg-soft);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    padding: 11px 12px;
-    margin-bottom: 10px;
-  }
-
-  .acc-box small {
-    display: block;
-    font-size: 11.5px;
-    color: var(--mute);
-    margin-bottom: 4px;
-  }
-
-  .acc {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    font-size: 16.5px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-  }
-
-  .btn-copy {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    border: 1px solid var(--line);
-    background: var(--bg-elev);
-    color: var(--ink);
-    border-radius: 8px;
-    padding: 6px 10px;
-    font: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .s-input, .s-select {
-    width: 100%;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--ink);
-    border-radius: var(--r-sm);
-    padding: 11px 12px;
-    font: inherit;
-    font-size: 14px;
-    margin-bottom: 10px;
-    outline: none;
-  }
-
-  .s-input:focus, .s-select:focus {
-    border-color: var(--brand);
-    box-shadow: 0 0 0 3px var(--brand-soft);
-  }
-
-  .btn-main {
-    width: 100%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    background: var(--brand);
-    color: #fff;
-    border: 0;
-    border-radius: var(--r-md);
-    padding: 13px 14px;
-    font: inherit;
-    font-size: 14.5px;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 4px 14px rgba(12, 107, 82, 0.25);
-  }
-
-  .btn-main:disabled { opacity: 0.55; cursor: not-allowed; }
-
-  .btn-ghost {
-    width: 100%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    background: var(--bg-soft);
-    color: var(--ink);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    padding: 11px 14px;
-    font: inherit;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    margin-top: 8px;
-  }
-
-  .btn-danger {
-    width: 100%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    background: var(--danger-soft);
-    color: var(--danger);
-    border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
-    border-radius: var(--r-md);
-    padding: 11px 14px;
-    font: inherit;
-    font-size: 13.5px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 8px;
-  }
-
-  #msg {
-    min-height: 22px;
-    margin: 10px 0 4px;
-    text-align: center;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ink-2);
-  }
+  #pay button.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+  .acc-box { background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--r-md); padding: 11px 12px; margin-bottom: 10px; }
+  .acc-box small { display: block; font-size: 11.5px; color: var(--mute); margin-bottom: 4px; }
+  .acc { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 16.5px; font-weight: 700; }
+  .btn-copy { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--bg-elev); color: var(--ink); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .s-input, .s-select { width: 100%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: var(--r-sm); padding: 11px 12px; font: inherit; font-size: 14px; margin-bottom: 10px; outline: none; }
+  .btn-main { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--brand); color: #fff; border: 0; border-radius: var(--r-md); padding: 13px 14px; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+  .btn-main:disabled { opacity: 0.55; }
+  .btn-ghost { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: var(--bg-soft); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-md); padding: 11px 14px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .btn-danger { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: var(--danger-soft); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: var(--r-md); padding: 11px 14px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+  #msg { min-height: 22px; margin: 10px 0 4px; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 </style>
 </head>
 <body>
@@ -857,8 +413,7 @@
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">
         <svg class="svg" style="width:22px;height:22px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
         </svg>
       </div>
       <div class="brand-text">
@@ -875,17 +430,13 @@
         </svg>
         <span id="walletTxt">0 ETB</span>
         <span class="wallet-plus" aria-hidden="true">
-          <svg style="width:11px;height:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
-            <path d="M12 5v14M5 12h14"/>
-          </svg>
+          <svg style="width:11px;height:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </span>
       </button>
 
       <button id="lang" class="pill-btn" type="button">
         <svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"/>
-          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
-          <path d="M2 12h20"/>
+          <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>
         </svg>
         <span id="langTxt">English</span>
       </button>
@@ -895,34 +446,55 @@
 
 <div class="wrap">
   <section class="hero-strip">
-    <div class="hero-info">
-      <h2 id="heroTitle">የትምህርት እና የንባብ መጻሕፍት</h2>
-      <p id="heroSub">በቀላሉ ይፈልጉ፣ በቴሌግራም PDF ወዲያውኑ ይቀበሉ</p>
+    <div class="hero-top">
+      <div class="hero-info">
+        <h2 id="heroTitle">የትምህርት እና የንባብ መጻሕፍት</h2>
+        <p id="heroSub">በቀላሉ ይፈልጉ፣ በቴሌግራም PDF ወዲያውኑ ይቀበሉ</p>
+      </div>
+      <div class="hero-badge" id="heroCount">
+        <svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        <span>0</span>
+      </div>
     </div>
-    <div class="hero-badge" id="heroCount">
-      <svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
-      </svg>
-      <span>0</span>
+
+    <div class="stats-grid">
+      <div class="stat-pill">
+        <span class="stat-pill-top">
+          <svg style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span id="lblTotalSold">አጠቃላይ የተሸጡ</span>
+        </span>
+        <strong id="valTotalSold">0</strong>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-pill-top">
+          <svg style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span id="lblCustomers">የደንበኛ ብዛት</span>
+        </span>
+        <strong id="valCustomers">0</strong>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-pill-top">
+          <svg style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+          <span id="lblLikes">አጠቃላይ Like</span>
+        </span>
+        <strong id="valLikes">0</strong>
+      </div>
     </div>
   </section>
 
+  <!-- Spotlight Shelves: Top Selling & Most Liked -->
+  <div id="spotlights"></div>
+
   <div id="adminBanner" class="admin-banner" hidden>
-    <svg class="svg" style="color:var(--gold)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-    </svg>
-    <span id="adminBannerTxt">የማስተዳደሪያ ሁነታ፡ ለማስተካከል ወይም ለማጥፋት መጽሐፉን ይንኩ</span>
+    <svg class="svg" style="color:var(--gold)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    <span>የማስተዳደሪያ ሁነታ፡ ለማስተካከል ወይም ለማጥፋት መጽሐፉን ይንኩ</span>
   </div>
 
   <div class="search-wrap">
-    <svg class="svg search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-    </svg>
+    <svg class="svg search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
     <input id="q" type="search" autocomplete="off">
     <button id="clearQ" class="clear-btn" type="button" hidden aria-label="Clear">
-      <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-        <path d="M18 6 6 18M6 6l12 12"/>
-      </svg>
+      <svg style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
   </div>
 
@@ -930,23 +502,14 @@
 
   <div class="filters-row">
     <div class="select-wrap">
-      <svg class="svg sel-ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>
-      </svg>
+      <svg class="svg sel-ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
       <select id="fg"></select>
-      <svg class="svg sel-chev" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="m6 9 6 6 6-6"/>
-      </svg>
+      <svg class="svg sel-chev" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
     </div>
-
     <div class="select-wrap">
-      <svg class="svg sel-ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
-      </svg>
+      <svg class="svg sel-ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
       <select id="ft"></select>
-      <svg class="svg sel-chev" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="m6 9 6 6 6-6"/>
-      </svg>
+      <svg class="svg sel-chev" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
     </div>
   </div>
 
@@ -955,16 +518,11 @@
 
 <footer id="admin" hidden>
   <button id="add" class="main" type="button">
-    <svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-      <path d="M12 5v14M5 12h14"/>
-    </svg>
+    <svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     <span>Add books</span>
   </button>
   <button id="manage" type="button">
-    <svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
-      <circle cx="12" cy="12" r="3"/>
-    </svg>
+    <svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     <span id="manageTxt">ማስተዳደሪያ</span>
   </button>
 </footer>
@@ -976,27 +534,32 @@
 const tw = window.Telegram.WebApp; tw.ready(); tw.expand();
 
 const ICO = {
-  all: `<svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>`,
-  am: `<svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
-  en: `<svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>`,
-  mine: `<svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>`,
-  check: `<svg class="svg" style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
-  arrow: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
-  edit: `<svg class="svg" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
-  wallet: `<svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>`,
-  bank: `<svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>`,
-  copy: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
-  send: `<svg class="svg" style="width:17px;height:17px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`,
-  shield: `<svg class="svg" style="width:17px;height:17px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>`,
-  trash: `<svg class="svg" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
-  closeX: `<svg class="svg" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
-  wmBook: `<svg style="width:68px;height:68px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`
+  all: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>`,
+  top: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
+  liked: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
+  am: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
+  en: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>`,
+  mine: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>`,
+  heart: (filled) => `<svg class="svg" style="width:13px;height:13px" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
+  bag: `<svg style="width:11px;height:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/></svg>`,
+  check: `<svg class="svg" style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg>`,
+  edit: `<svg class="svg" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+  wallet: `<svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>`,
+  bank: `<svg class="svg" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>`,
+  copy: `<svg class="svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
+  send: `<svg class="svg" style="width:17px;height:17px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`,
+  shield: `<svg class="svg" style="width:17px;height:17px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>`,
+  trash: `<svg class="svg" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+  closeX: `<svg class="svg" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
+  wmBook: `<svg style="width:66px;height:66px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`
 };
 
 const T = {
   am: {
     subBrand: 'ዲጂታል መጻሕፍት', heroTitle: 'የትምህርት እና የንባብ መጻሕፍት', heroSub: 'በቀላሉ ይፈልጉ፣ በቴሌግራም PDF ወዲያውኑ ይቀበሉ',
-    booksLbl: 'መጻሕፍት', search: 'መጽሐፍ ወይም ደራሲ ይፈልጉ…', all: 'ሁሉም', am: 'አማርኛ', en: 'እንግሊዝኛ', mine: 'የእኔ', free: 'ነፃ',
+    booksLbl: 'መጻሕፍት', soldLbl: 'አጠቃላይ የተሸጡ', custLbl: 'የደንበኛ ብዛት', likesLbl: 'አጠቃላይ Like',
+    topTitle: 'ከፍተኛ የተሸጡ መጻሕፍት', likedTitle: 'ብዙ ሰው Like ያደረጋቸው', seeAll: 'ሁሉንም እይ', soldUnit: 'ተሸጠ',
+    search: 'መጽሐፍ ወይም ደራሲ ይፈልጉ…', all: 'ሁሉም', top: 'ከፍተኛ የተሸጡ', liked: 'ብዙ Like', am: 'አማርኛ', en: 'እንግሊዝኛ', mine: 'የእኔ', free: 'ነፃ',
     empty: 'ምንም መጽሐፍ አልተገኘም', load: 'መጻሕፍትን በመጫን ላይ…',
     choose: 'የክፍያ መንገድ ይምረጡ', send: 'ይህን ያህል ወደዚህ ቁጥር ይላኩ', copy: 'ቅዳ', copied: 'ተቀድቷል', tx: 'የግብይት ቁጥር (Transaction ID)',
     check: 'ክፍያ አረጋግጥ', wait: 'በማረጋገጥ ላይ…', get: 'ፒዲኤፍ ላክልኝ', close: 'ዝጋ',
@@ -1011,7 +574,9 @@ const T = {
   },
   en: {
     subBrand: 'Digital Book Library', heroTitle: 'Study & Reading Collection', heroSub: 'Search easily and receive instant PDFs in Telegram',
-    booksLbl: 'Books', search: 'Search title or author…', all: 'All', am: 'Amharic', en: 'English', mine: 'My books', free: 'Free',
+    booksLbl: 'Books', soldLbl: 'Total Sold', custLbl: 'Customers', likesLbl: 'Total Likes',
+    topTitle: 'Best Selling Books', likedTitle: 'Most Liked Books', seeAll: 'See all', soldUnit: 'sold',
+    search: 'Search title or author…', all: 'All', top: 'Top Sold', liked: 'Most Liked', am: 'Amharic', en: 'English', mine: 'My books', free: 'Free',
     empty: 'No books found here', load: 'Loading books…',
     choose: 'Choose how to pay', send: 'Send exactly this amount to', copy: 'Copy', copied: 'Copied', tx: 'Transaction ID',
     check: 'Verify payment', wait: 'Verifying…', get: 'Send me the PDF', close: 'Close',
@@ -1026,21 +591,21 @@ const T = {
   }
 };
 
-let lang = 'am', tab = 'all', books = [], balance = 0, methods = [], sales = null, managing = false, method = '', state = 'load';
+let lang = 'am', tab = 'all', books = [], balance = 0, methods = [], sales = null;
+let stats = { totalSold: 0, customers: 0, totalLikes: 0, topSelling: [], mostLiked: [] };
+let managing = false, method = '', state = 'load';
+
 const $ = id => document.getElementById(id), t = k => T[lang][k];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const color = id => {
-  const palettes = [
-    'linear-gradient(155deg, #0e6f56 0%, #073f31 100%)',
-    'linear-gradient(155deg, #1d4e89 0%, #102a4d 100%)',
-    'linear-gradient(155deg, #8b2635 0%, #4d121c 100%)',
-    'linear-gradient(155deg, #9c5a18 0%, #593109 100%)',
-    'linear-gradient(155deg, #543884 0%, #2e1d4a 100%)'
-  ];
-  return palettes[id % palettes.length];
-};
-const TYPES = { textBookAlias: null, textbook: ['የተማሪ መጽሐፍ', 'Textbook'], module: ['ሞጁል', 'Module'], worksheet: ['Worksheet', 'Worksheet'], exercise: ['Exercise', 'Exercise'], exam: ['ፈተና', 'Exam'], other: ['ሌሎች', 'Other'] };
-const TYPE_KEYS = ['textbook', 'module', 'worksheet', 'exercise', 'exam', 'other'];
+const color = id => [
+  'linear-gradient(155deg, #0e6f56 0%, #073f31 100%)',
+  'linear-gradient(155deg, #1d4e89 0%, #102a4d 100%)',
+  'linear-gradient(155deg, #8b2635 0%, #4d121c 100%)',
+  'linear-gradient(155deg, #9c5a18 0%, #593109 100%)',
+  'linear-gradient(155deg, #543884 0%, #2e1d4a 100%)'
+][id % 5];
+
+const TYPES = { textbook: ['የተማሪ መጽሐፍ', 'Textbook'], module: ['ሞጁል', 'Module'], worksheet: ['Worksheet', 'Worksheet'], exercise: ['Exercise', 'Exercise'], exam: ['ፈተና', 'Exam'], other: ['ሌሎች', 'Other'] };
 const tn = k => (TYPES[k] || TYPES.other)[lang === 'am' ? 0 : 1];
 const gn = g => (lang === 'am' ? 'ክፍል ' : 'Grade ') + g;
 const price = b => b.price ? b.price + ' ETB' : t('free');
@@ -1053,7 +618,7 @@ function filters() {
   const g = $('fg').value, y = $('ft').value;
   const grades = [...new Set(books.map(b => b.grade).filter(Boolean))].sort((a, b) => parseInt(a) - parseInt(b));
   $('fg').innerHTML = `<option value="">${lang === 'am' ? 'ሁሉም ክፍል' : 'All grades'}</option>` + grades.map(x => `<option value="${esc(x)}">${esc(gn(x))}</option>`).join('');
-  $('ft').innerHTML = `<option value="">${lang === 'am' ? 'ሁሉም ዓይነት' : 'All types'}</option>` + TYPE_KEYS.map(k => `<option value="${k}">${esc(tn(k))}</option>`).join('');
+  $('ft').innerHTML = `<option value="">${lang === 'am' ? 'ሁሉም ዓይነት' : 'All types'}</option>` + Object.keys(TYPES).map(k => `<option value="${k}">${esc(tn(k))}</option>`).join('');
   $('fg').value = g; $('ft').value = y;
 }
 
@@ -1071,7 +636,11 @@ async function call(path, data = {}) {
 async function load() {
   try {
     const r = await call('books');
-    ({ books, methods, sales, balance } = r);
+    books = r.books || [];
+    methods = r.methods || [];
+    sales = r.sales || null;
+    balance = r.balance || 0;
+    if (r.stats) stats = r.stats;
     state = '';
     $('admin').hidden = !r.admin;
     document.body.classList.toggle('isadmin', r.admin);
@@ -1081,60 +650,123 @@ async function load() {
   draw();
 }
 
+async function toggleLike(bookId) {
+  const b = books.find(x => x.id === bookId);
+  if (!b) return;
+  const wasLiked = !!b.liked;
+  b.liked = !wasLiked;
+  b.likesCount = Math.max(0, (b.likesCount || 0) + (b.liked ? 1 : -1));
+  stats.totalLikes = Math.max(0, (stats.totalLikes || 0) + (b.liked ? 1 : -1));
+  draw();
+  try {
+    const res = await call('like', { bookId });
+    b.liked = res.liked;
+    b.likesCount = res.likesCount;
+    await load();
+  } catch (e) {
+    b.liked = wasLiked;
+    b.likesCount = Math.max(0, (b.likesCount || 0) + (wasLiked ? 1 : -1));
+    stats.totalLikes = Math.max(0, (stats.totalLikes || 0) + (wasLiked ? 1 : -1));
+    draw();
+  }
+}
+
+function renderShelf(title, icon, items, targetTab, statFn) {
+  if (!items.length) return '';
+  return `
+    <section class="shelf">
+      <div class="shelf-head">
+        <span class="shelf-title">${icon}<span>${title}</span></span>
+        <button class="shelf-more" data-goto="${targetTab}" type="button">${t('seeAll')} →</button>
+      </div>
+      <div class="shelf-row">
+        ${items.map(b => {
+          const cov = b.cover
+            ? `<img class="cover-img" src="/cover/${b.id}?v=${encodeURIComponent(b.cover)}" alt="${esc(b.title)}" loading="lazy">`
+            : `<div class="cover-gen" style="background:${color(b.id)}"><b>${esc(b.title)}</b></div>`;
+          return `
+            <button class="mini-card" data-book="${b.id}" type="button">
+              <div class="mini-cover">${cov}</div>
+              <div class="mini-title">${esc(b.title)}</div>
+              <div class="mini-stat">${statFn(b)}<span>${esc(price(b))}</span></div>
+            </button>`;
+        }).join('')}
+      </div>
+    </section>`;
+}
+
 function draw() {
   $('langTxt').textContent = lang === 'am' ? 'English' : 'አማርኛ';
   $('subBrand').textContent = t('subBrand');
   $('heroTitle').textContent = t('heroTitle');
   $('heroSub').textContent = t('heroSub');
+  $('lblTotalSold').textContent = t('soldLbl');
+  $('lblCustomers').textContent = t('custLbl');
+  $('lblLikes').textContent = t('likesLbl');
+  $('valTotalSold').textContent = stats.totalSold ?? 0;
+  $('valCustomers').textContent = stats.customers ?? 0;
+  $('valLikes').textContent = stats.totalLikes ?? 0;
   $('q').placeholder = t('search');
   $('clearQ').hidden = !$('q').value;
   $('walletTxt').textContent = `${balance} ETB`;
   $('adminBanner').hidden = !managing;
 
+  const visBooks = books.filter(b => !(managing && b.hidden));
   const counts = {
-    all: books.filter(b => !(managing && b.hidden)).length,
-    am: books.filter(b => !(managing && b.hidden) && b.lang === 'am').length,
-    en: books.filter(b => !(managing && b.hidden) && b.lang === 'en').length,
-    mine: books.filter(b => !(managing && b.hidden) && b.owned).length
+    all: visBooks.length,
+    top: visBooks.filter(b => (b.soldCount || 0) > 0).length,
+    liked: visBooks.filter(b => (b.likesCount || 0) > 0).length,
+    am: visBooks.filter(b => b.lang === 'am').length,
+    en: visBooks.filter(b => b.lang === 'en').length,
+    mine: visBooks.filter(b => b.owned).length
   };
 
-  $('tabs').innerHTML = ['all', 'am', 'en', 'mine'].map(k => `
+  $('tabs').innerHTML = ['all', 'top', 'liked', 'am', 'en', 'mine'].map(k => `
     <button data-tab="${k}" class="${k === tab ? 'on' : ''}" type="button">
-      ${ICO[k]}
-      <span>${t(k)}</span>
-      <span class="tab-count">${counts[k]}</span>
+      ${ICO[k]}<span>${t(k)}</span><span class="tab-count">${counts[k]}</span>
     </button>
   `).join('');
 
   filters();
-  const g = $('fg').value, y = $('ft').value;
-  const q = $('q').value.toLowerCase();
-  const list = books.filter(b =>
-    !(managing && b.hidden) &&
+  const g = $('fg').value, y = $('ft').value, q = $('q').value.toLowerCase();
+
+  // Spotlight shelves when browsing All without search/filters
+  if (!state && tab === 'all' && !q && !g && !y && !managing) {
+    const topBooks = (stats.topSelling || []).map(id => visBooks.find(b => b.id === id)).filter(Boolean);
+    const likedBooks = (stats.mostLiked || []).map(id => visBooks.find(b => b.id === id)).filter(Boolean);
+    $('spotlights').innerHTML =
+      renderShelf(t('topTitle'), ICO.top, topBooks, 'top', b => `<span style="color:var(--brand)">${b.soldCount} ${t('soldUnit')}</span>`) +
+      renderShelf(t('likedTitle'), ICO.liked, likedBooks, 'liked', b => `<span style="color:var(--rose)">♥ ${b.likesCount}</span>`);
+  } else {
+    $('spotlights').innerHTML = '';
+  }
+
+  let list = visBooks.filter(b =>
     (!g || b.grade === g) &&
     (!y || b.type === y) &&
-    (tab === 'all' || (tab === 'mine' ? b.owned : b.lang === tab)) &&
+    (tab === 'all'
+      || (tab === 'mine' ? b.owned
+      : tab === 'top' ? (b.soldCount || 0) > 0
+      : tab === 'liked' ? (b.likesCount || 0) > 0
+      : b.lang === tab))) &&
     (b.title + ' ' + (b.author || '')).toLowerCase().includes(q)
   );
+
+  if (tab === 'top') list.sort((a, b) => (b.soldCount || 0) - (a.soldCount || 0));
+  if (tab === 'liked') list.sort((a, b) => (b.likesCount || 0) - (a.likesCount || 0));
 
   $('heroCount').querySelector('span').textContent = `${list.length} ${t('booksLbl')}`;
 
   if (state) {
     const stateIcon = state === 'load'
       ? `<svg class="svg spin" style="width:30px;height:30px;color:var(--brand)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>`
-      : `<svg class="svg" style="width:32px;height:32px;color:var(--mute)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>`;
+      : `<svg class="svg" style="width:32px;height:32px;color:var(--mute)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>`;
     $('grid').innerHTML = `<div class="state-card">${stateIcon}<p>${t(state)}</p></div>`;
     return;
   }
 
   if (!list.length) {
-    $('grid').innerHTML = `
-      <div class="state-card">
-        <svg class="svg" style="width:34px;height:34px;color:var(--mute)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-        </svg>
-        <p>${t('empty')}</p>
-      </div>`;
+    $('grid').innerHTML = `<div class="state-card">${ICO.am}<p>${t('empty')}</p></div>`;
     return;
   }
 
@@ -1147,6 +779,10 @@ function draw() {
           ? `<span class="book-badge badge-free">${t('free')}</span>`
           : '';
 
+    const soldBadge = (b.soldCount || 0) > 0
+      ? `<span class="sold-pill">${ICO.bag} ${b.soldCount} ${t('soldUnit')}</span>`
+      : '';
+
     const cover = b.cover
       ? `<img class="cover-img" src="/cover/${b.id}?v=${encodeURIComponent(b.cover)}" alt="${esc(b.title)}" loading="lazy">`
       : `<div class="cover-gen" style="background:${color(b.id)}">
@@ -1156,8 +792,8 @@ function draw() {
          </div>`;
 
     return `
-      <button class="book" data-book="${b.id}" type="button">
-        <div class="cover-box">${badge}${cover}</div>
+      <div class="book" data-book="${b.id}" role="button" tabindex="0">
+        <div class="cover-box">${badge}${soldBadge}${cover}</div>
         <div class="book-title">${esc(b.title)}</div>
         <div class="book-meta">
           <span>${esc(tn(b.type))}</span>
@@ -1167,9 +803,12 @@ function draw() {
           <span class="price-tag ${b.owned ? 'owned' : ''}">
             ${b.owned ? `${ICO.check} ${t('mine')}` : esc(price(b))}
           </span>
-          <span class="open-chip">${managing ? ICO.edit : ICO.arrow}</span>
+          <button class="like-btn ${b.liked ? 'liked' : ''}" data-like="${b.id}" type="button" aria-label="Like">
+            ${ICO.heart(b.liked)}
+            <span>${b.likesCount || 0}</span>
+          </button>
         </div>
-      </button>`;
+      </div>`;
   }).join('');
 }
 
@@ -1189,6 +828,11 @@ function open_(b) {
       <span>${esc(tn(b.type))}${b.grade ? ' · ' + esc(gn(b.grade)) : ''}</span>
       <span>•</span>
       <strong style="color:var(--brand)">${esc(price(b))}</strong>
+      <span>•</span>
+      <span>${b.soldCount || 0} ${t('soldUnit')}</span>
+      <button class="like-btn ${b.liked ? 'liked' : ''}" id="sheetLike" type="button">
+        ${ICO.heart(b.liked)} <span>${b.likesCount || 0}</span>
+      </button>
     </div>
     ${free
       ? `<button class="btn-main" id="go" type="button">${ICO.send}<span>${t('get')}</span></button>`
@@ -1213,6 +857,14 @@ function open_(b) {
 
   openSheet();
   $('close').onclick = $('xBtn').onclick = closeSheet;
+  $('sheetLike').onclick = async () => {
+    await toggleLike(b.id);
+    const updated = books.find(x => x.id === b.id);
+    if (updated && $('sheetLike')) {
+      $('sheetLike').classList.toggle('liked', !!updated.liked);
+      $('sheetLike').innerHTML = `${ICO.heart(updated.liked)} <span>${updated.likesCount || 0}</span>`;
+    }
+  };
 
   if (!free) {
     $('pay').onclick = e => {
@@ -1221,10 +873,7 @@ function open_(b) {
       const w = btn.dataset.m === 'wallet';
       const m = w ? { id: 'wallet', account: '' } : methods.find(x => x.id === btn.dataset.m);
       if (!m) return;
-      $('tx').hidden = w;
-      method = m.id;
-      $('acc').textContent = m.account;
-      $('info').hidden = w;
+      $('tx').hidden = w; method = m.id; $('acc').textContent = m.account; $('info').hidden = w;
       [...$('pay').children].forEach(c => c.classList.toggle('on', c === btn));
     };
     $('copy').onclick = () => navigator.clipboard.writeText($('acc').textContent).then(() => {
@@ -1233,27 +882,18 @@ function open_(b) {
   }
 
   $('go').onclick = async () => {
-    const go = $('go'), msg = $('msg');
-    go.disabled = true;
-    msg.textContent = t('wait');
+    const go = $('go'), msg = $('msg'); go.disabled = true; msg.textContent = t('wait');
     try {
       await call(free ? 'get' : 'buy', { bookId: b.id, method, txid: free ? '' : $('tx').value });
-      msg.textContent = t('ok');
-      await load();
-    } catch (e) {
-      msg.textContent = T[lang][e] || t('err');
-      go.disabled = false;
-    }
+      msg.textContent = t('ok'); await load();
+    } catch (e) { msg.textContent = T[lang][e] || t('err'); go.disabled = false; }
   };
 }
 
 function edit(b) {
   $('sheet').innerHTML = `
     <div class="sheet-handle"></div>
-    <div class="sheet-head">
-      <h2>መጽሐፍ አስተካክል</h2>
-      <button class="sheet-x" id="xBtn" type="button" aria-label="Close">${ICO.closeX}</button>
-    </div>
+    <div class="sheet-head"><h2>መጽሐፍ አስተካክል</h2><button class="sheet-x" id="xBtn" type="button">${ICO.closeX}</button></div>
     <input id="et" class="s-input" value="${esc(b.title)}" placeholder="ስም">
     <input id="ea" class="s-input" value="${esc(b.author || '')}" placeholder="ደራሲ">
     <input id="ep" class="s-input" type="number" min="0" value="${b.price}" placeholder="ዋጋ">
@@ -1263,40 +903,21 @@ function edit(b) {
     <button id="del" class="btn-danger" type="button">${ICO.trash}<span>አጥፋ</span></button>
     <button id="close" class="btn-ghost" type="button">ዝጋ</button>
   `;
-  $('el').value = b.lang;
-  openSheet();
+  $('el').value = b.lang; openSheet();
   $('close').onclick = $('xBtn').onclick = closeSheet;
-
   const run = async (path, data) => {
-    try {
-      await call('admin/' + path, { bookId: b.id, ...data });
-      closeSheet();
-      await load();
-    } catch (e) {
-      $('msg').textContent = t('err');
-    }
+    try { await call('admin/' + path, { bookId: b.id, ...data }); closeSheet(); await load(); }
+    catch (e) { $('msg').textContent = t('err'); }
   };
-
   $('save').onclick = () => run('edit', { title: $('et').value, author: $('ea').value, price: $('ep').value, lang: $('el').value });
   let sure = false;
-  $('del').onclick = () => {
-    if (sure) return run('delete');
-    sure = true;
-    $('del').innerHTML = `${ICO.trash}<span>እርግጠኛ ነዎት? እንደገና ይንኩ</span>`;
-  };
+  $('del').onclick = () => { if (sure) return run('delete'); sure = true; $('del').innerHTML = `${ICO.trash}<span>እርግጠኛ ነዎት? እንደገና ይንኩ</span>`; };
 }
 
-$('add').onclick = async () => {
-  try { await call('admin/add'); tw.close(); }
-  catch (e) { $('add').querySelector('span').textContent = t('err'); }
-};
-
+$('add').onclick = async () => { try { await call('admin/add'); tw.close(); } catch (e) { $('add').querySelector('span').textContent = t('err'); } };
 $('manage').onclick = () => {
-  managing = !managing;
-  closeSheet();
-  $('manageTxt').textContent = managing
-    ? `✓ ጨርስ (ሽያጭ ${sales.count} / ${sales.total} ETB)`
-    : 'ማስተዳደሪያ';
+  managing = !managing; closeSheet();
+  $('manageTxt').textContent = managing && sales ? `✓ ጨርስ (ሽያጭ ${sales.count} / ${sales.total} ETB)` : 'ማስተዳደሪያ';
   draw();
 };
 
@@ -1307,72 +928,44 @@ $('wallet').onclick = () => {
   let m = '';
   $('sheet').innerHTML = `
     <div class="sheet-handle"></div>
-    <div class="sheet-head">
-      <h2>${t('addFundTitle')}</h2>
-      <button class="sheet-x" id="xBtn" type="button" aria-label="Close">${ICO.closeX}</button>
-    </div>
-    <div class="sheet-sub">
-      ${ICO.wallet}
-      <span>${t('walletBal')}: <strong style="color:var(--brand)">${balance} ETB</strong></span>
-    </div>
+    <div class="sheet-head"><h2>${t('addFundTitle')}</h2><button class="sheet-x" id="xBtn" type="button">${ICO.closeX}</button></div>
+    <div class="sheet-sub">${ICO.wallet}<span>${t('walletBal')}: <strong style="color:var(--brand)">${balance} ETB</strong></span></div>
     <div class="sheet-label">${t('choose')}</div>
-    <div id="pay">
-      ${methods.map(x => `<button data-m="${esc(x.id)}" type="button">${ICO.bank}<span>${esc(x.name)}</span></button>`).join('')}
-    </div>
-    <div id="info" class="acc-box" hidden>
-      <small>${t('send')}</small>
-      <div class="acc">
-        <span id="acc"></span>
-        <button id="copy" class="btn-copy" type="button">${ICO.copy}<span>${t('copy')}</span></button>
-      </div>
-    </div>
+    <div id="pay">${methods.map(x => `<button data-m="${esc(x.id)}" type="button">${ICO.bank}<span>${esc(x.name)}</span></button>`).join('')}</div>
+    <div id="info" class="acc-box" hidden><small>${t('send')}</small><div class="acc"><span id="acc"></span><button id="copy" class="btn-copy" type="button">${ICO.copy}<span>${t('copy')}</span></button></div></div>
     <input id="am" class="s-input" type="number" min="10" placeholder="${lang === 'am' ? 'የላኩት መጠን (ETB)' : 'Amount you sent (ETB)'}">
     <input id="tx" class="s-input" placeholder="${t('tx')}" autocapitalize="characters">
     <button class="btn-main" id="go" type="button">${ICO.shield}<span>${t('check')}</span></button>
-    <p id="msg" role="status"></p>
-    <button id="close" class="btn-ghost" type="button">${t('close')}</button>
+    <p id="msg" role="status"></p><button id="close" class="btn-ghost" type="button">${t('close')}</button>
   `;
-  openSheet();
-  $('close').onclick = $('xBtn').onclick = closeSheet;
-
+  openSheet(); $('close').onclick = $('xBtn').onclick = closeSheet;
   $('pay').onclick = e => {
-    const btn = e.target.closest('[data-m]');
-    if (!btn) return;
-    const x = methods.find(y => y.id === btn.dataset.m);
-    if (!x) return;
-    m = x.id;
-    $('acc').textContent = x.account;
-    $('info').hidden = false;
+    const btn = e.target.closest('[data-m]'); if (!btn) return;
+    const x = methods.find(y => y.id === btn.dataset.m); if (!x) return;
+    m = x.id; $('acc').textContent = x.account; $('info').hidden = false;
     [...$('pay').children].forEach(c => c.classList.toggle('on', c === btn));
   };
-
-  $('copy').onclick = () => navigator.clipboard.writeText($('acc').textContent).then(() => {
-    $('copy').innerHTML = `${ICO.check}<span>${t('copied')}</span>`;
-  });
-
+  $('copy').onclick = () => navigator.clipboard.writeText($('acc').textContent).then(() => { $('copy').innerHTML = `${ICO.check}<span>${t('copied')}</span>`; });
   $('go').onclick = async () => {
-    const go = $('go'), msg = $('msg');
-    go.disabled = true;
-    msg.textContent = t('wait');
-    try {
-      await call('fund', { method: m, amount: $('am').value, txid: $('tx').value });
-      await load();
-      msg.textContent = '✅ ' + balance + ' ETB';
-    } catch (e) {
-      msg.textContent = T[lang][e] || t('err');
-      go.disabled = false;
-    }
+    const go = $('go'), msg = $('msg'); go.disabled = true; msg.textContent = t('wait');
+    try { await call('fund', { method: m, amount: $('am').value, txid: $('tx').value }); await load(); msg.textContent = '✅ ' + balance + ' ETB'; }
+    catch (e) { msg.textContent = T[lang][e] || t('err'); go.disabled = false; }
   };
 };
 
 $('lang').onclick = () => { lang = lang === 'am' ? 'en' : 'am'; closeSheet(); draw(); };
 $('q').oninput = draw;
 $('clearQ').onclick = () => { $('q').value = ''; draw(); $('q').focus(); };
-$('tabs').onclick = e => {
-  const btn = e.target.closest('[data-tab]');
-  if (btn) { tab = btn.dataset.tab; draw(); }
+$('tabs').onclick = e => { const btn = e.target.closest('[data-tab]'); if (btn) { tab = btn.dataset.tab; draw(); } };
+$('spotlights').onclick = e => {
+  const goto = e.target.closest('[data-goto]');
+  if (goto) { tab = goto.dataset.goto; draw(); return; }
+  const card = e.target.closest('[data-book]');
+  if (card) open_(books.find(b => b.id == card.dataset.book));
 };
 $('grid').onclick = e => {
+  const likeBtn = e.target.closest('[data-like]');
+  if (likeBtn) { e.stopPropagation(); toggleLike(Number(likeBtn.dataset.like)); return; }
   const el = e.target.closest('[data-book]');
   if (el) open_(books.find(b => b.id == el.dataset.book));
 };
