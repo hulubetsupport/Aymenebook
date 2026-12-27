@@ -74,6 +74,7 @@ const sendBook = (chat_id, b) =>
   tg('sendDocument', { chat_id, document: b.fileId, caption: b.title, protect_content: true });
 const owns = (uid, id) => db.orders.some(o => o.uid === uid && o.bookId === id);
 const busy = new Set();
+const ADD_HELP = '📎 ዋጋ (ለምሳሌ 100)፣ cover ፎቶ እና PDF በአንድ ላይ forward ያድርጉ። አንድ ጊዜ አንድ መጽሐፍ።\nየጎደለውን ለማየት /status';
 
 async function api(path, data, user) {
   const book = db.books.find(b => b.id === data.bookId && !b.hidden);
@@ -82,12 +83,13 @@ async function api(path, data, user) {
     admin: isAdmin(user),
     sales: isAdmin(user) ? { count: db.orders.length, total: db.orders.reduce((n, o) => n + o.price, 0) } : null,
     books: db.books.filter(b => !b.hidden || owns(user.id, b.id))
-      .map(({ fileId, ...b }) => ({ ...b, owned: owns(user.id, b.id) }))
+      .map(({ fileId, cover, ...b }) => ({ ...b, cover: cover ? cover.slice(-12) : '', owned: owns(user.id, b.id) }))
   };
   if (path.startsWith('/api/admin/')) {
     if (!isAdmin(user)) return { error: 'auth' };
     if (path === '/api/admin/add') {
-      await tg('sendMessage', { chat_id: user.id, text: '📎 PDF ይላኩ። Caption ላይ ዋጋውን ብቻ ጻፉ (ለምሳሌ 150)። የመጽሐፉ ስም ከ file ስም ይወሰዳል።' });
+      db.draft = {}; await save();
+      await tg('sendMessage', { chat_id: user.id, text: ADD_HELP });
       return { ok: true };
     }
     const b = db.books.find(x => x.id === data.bookId);
@@ -127,16 +129,37 @@ async function api(path, data, user) {
 async function onMessage(m) {
   const reply = text => tg('sendMessage', { chat_id: m.chat.id, text });
   if (String(m.from.id) === ADMIN_ID) {
-    if (m.document) {
-      const name = m.document.file_name || '';
-      if (!/\.pdf$/i.test(name)) return reply('PDF ብቻ ይላኩ');
-      const price = (m.caption || '').trim().match(/^(\d+(\.\d+)?)\s*(ብር|etb|birr)?$/i);
-      if (!price) return reply('Caption ላይ ዋጋውን ብቻ ጻፉ፣ ለምሳሌ 150 (ነፃ ከሆነ 0) እና PDF እንደገና ይላኩ');
-      const title = name.replace(/\.pdf$/i, '').replace(/_+/g, ' ').trim();
-      const b = { id: db.next++, title, author: '', price: Number(price[1]),
-        lang: /[\u1200-\u139F]/.test(title) ? 'am' : 'en', fileId: m.document.file_id };
-      db.books.push(b); await save();
-      return reply(`✅ ተጨምሯል፦ ${title} — ${b.price} ETB`);
+    const doc = m.document;
+    if (m.text === '/add') { db.draft = {}; await save(); return reply(ADD_HELP); }
+    const image = m.photo?.at(-1) || (doc?.mime_type?.startsWith('image/') ? doc : null);
+    // change the cover of an old book: reply with a photo to its "Added #..." message
+    const oldId = m.reply_to_message?.text?.match(/#(\d+)/)?.[1];
+    if (image && oldId) {
+      const b = db.books.find(x => x.id === +oldId);
+      if (!b) return reply('መጽሐፉ አልተገኘም');
+      b.cover = image.file_id; await save();
+      return reply(`🖼 Cover ተቀይሯል፦ #${b.id} ${b.title}`);
+    }
+    const price = (m.text || m.caption || '').trim().match(/^(\d+(\.\d+)?)\s*(ብር|etb|birr)?$/i)?.[1];
+    const isPdf = /\.pdf$/i.test(doc?.file_name || '');
+    if (image || isPdf || price !== undefined) {
+      const d = db.draft ||= {};
+      if (price !== undefined) d.price = Number(price);
+      if (image) d.cover = image.file_id;
+      if (isPdf) {
+        d.fileId = doc.file_id;
+        d.title = doc.file_name.replace(/\.pdf$/i, '').replace(/_+/g, ' ').trim();
+      }
+      if (d.price === undefined || !d.cover || !d.fileId) return save(); // wait for the rest
+      db.draft = {};
+      const book = { id: db.next++, title: d.title, author: '', price: d.price, cover: d.cover, fileId: d.fileId,
+        lang: /[\u1200-\u139F]/.test(d.title) ? 'am' : 'en' };
+      db.books.push(book); await save();
+      return reply(`✅ Added #${book.id} ${book.title}: ${book.price} ETB`);
+    }
+    if (m.text === '/status') {
+      const d = db.draft || {};
+      return reply(`ዋጋ ${d.price !== undefined ? '✅' : '❌'}  Cover ${d.cover ? '✅' : '❌'}  PDF ${d.fileId ? '✅' : '❌'}`);
     }
   }
   if (m.text?.startsWith('/start'))
@@ -146,6 +169,18 @@ async function onMessage(m) {
 
 function handler(req, res) {
   const send = (code, body, type = 'application/json') => { res.writeHead(code, { 'Content-Type': type }); res.end(body); };
+  const pic = req.method === 'GET' && req.url.match(/^\/cover\/(\d+)/);
+  if (pic) return void (async () => {
+    try {
+      const b = db.books.find(x => x.id === +pic[1]);
+      if (!b?.cover) return send(404, '');
+      const file = await tg('getFile', { file_id: b.cover });
+      const r = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${file.file_path}`);
+      if (!r.ok) return send(404, '');
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
+      res.end(Buffer.from(await r.arrayBuffer()));
+    } catch (e) { console.error(e.message); send(404, ''); }
+  })();
   if (req.method === 'GET') return send(200, fs.readFileSync(__dirname + (/^\/admin(\.html)?(\?|$)/.test(req.url) ? '/admin.html' : '/index.html')), 'text/html; charset=utf-8');
   let raw = '';
   req.on('data', c => { raw += c; if (raw.length > 1e6) req.destroy(); });
