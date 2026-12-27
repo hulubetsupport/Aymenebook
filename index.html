@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aymen Book Store</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Ethiopic:wght@700&family=Noto+Sans+Ethiopic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#14231f;--mute:#5d6e69;--green:#0f6b52;--gold:#e0a526;box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a17;--card:#182622;--ink:#e8f0ed;--mute:#93a6a0;--green:#2a9d7a}}
+*{box-sizing:inherit;margin:0}
+body{font:15px/1.5 'Noto Sans Ethiopic',sans-serif;background:var(--bg);color:var(--ink);padding:16px 14px calc(24px + env(safe-area-inset-bottom))}
+h1,h2,.cover b{font-family:'Noto Serif Ethiopic',serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:21px}
+button,input{font:inherit;color:inherit;border:1px solid #8884;border-radius:8px;background:var(--card);padding:9px 12px}
+input{width:100%;margin:8px 0}
+.main{background:var(--green);color:#fff;border:0;width:100%;font-weight:600}
+button:disabled{opacity:.5}
+nav{display:flex;gap:6px;overflow-x:auto;margin:10px 0}
+nav button{white-space:nowrap}
+nav .on{background:var(--ink);color:var(--bg)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:18px 12px;margin-top:8px}
+.book{border:0;background:none;padding:0;text-align:left;min-width:0}
+.cover{aspect-ratio:2/3;border-radius:3px 9px 9px 3px;border-left:8px solid #0004;border-bottom:5px solid var(--gold);color:#fff;padding:12px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;overflow-wrap:anywhere}
+.cover b{font-size:18px;line-height:1.35}
+.price{font-weight:600;margin-top:5px}
+#sheet{position:fixed;inset:auto 0 0;max-height:85%;overflow:auto;background:var(--card);border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 40px #0006}
+#pay{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#pay .on{border-color:var(--green);box-shadow:0 0 0 2px var(--green)}
+.acc{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;font-weight:600}
+.mute,.empty{color:var(--mute)}
+#msg{min-height:22px;margin-top:8px;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Aymen Book Store</h1><button id="lang">English</button></header>
+<input id="q" type="search">
+<nav id="tabs"></nav>
+<main id="grid"></main>
+<section id="sheet" hidden></section>
+<script>
+const tw = window.Telegram.WebApp; tw.ready(); tw.expand();
+const T = {
+ am:{search:'መጽሐፍ ወይም ደራሲ ይፈልጉ',all:'ሁሉም',am:'አማርኛ',en:'እንግሊዝኛ',mine:'የእኔ መጻሕፍት',free:'ነፃ',empty:'ምንም መጽሐፍ የለም',load:'በመጫን ላይ…',
+  choose:'የክፍያ መንገድ ይምረጡ',send:'ይህን ያህል ወደዚህ ቁጥር ይላኩ',copy:'ቅዳ',copied:'ተቀድቷል',tx:'የግብይት ቁጥር (Transaction ID)',check:'ክፍያ አረጋግጥ',wait:'በማረጋገጥ ላይ…',get:'ፒዲኤፍ ላክልኝ',close:'ዝጋ',
+  ok:'✅ መጽሐፉ በቴሌግራም ቦቱ ተልኳል። ካልደረሰዎ «የእኔ መጻሕፍት» ውስጥ እንደገና ይጠይቁ።',notfound:'ክፍያው አልተረጋገጠም። ቁጥሩንና መጠኑን ያረጋግጡ፤ ከአንድ ደቂቃ በኋላ ይሞክሩ።',used:'ይህ የግብይት ቁጥር ጥቅም ላይ ውሏል።',invalid:'የክፍያ መንገድና ትክክለኛ የግብይት ቁጥር ያስገቡ።',err:'አልተሳካም። ቦቱን /start ብለው እንደገና ይሞክሩ።',auth:'እባክዎ ከቴሌግራም ይክፈቱ።'},
+ en:{search:'Search title or author',all:'All',am:'Amharic',en:'English',mine:'My books',free:'Free',empty:'No books here yet',load:'Loading…',
+  choose:'Choose how to pay',send:'Send exactly this amount to',copy:'Copy',copied:'Copied',tx:'Transaction ID',check:'Verify payment',wait:'Verifying…',get:'Send me the PDF',close:'Close',
+  ok:'✅ The book was sent to you in the bot chat. If it did not arrive, request it again from My books.',notfound:'Payment not verified. Check the ID and amount, then try again in a minute.',used:'This transaction ID was already used.',invalid:'Pick a payment method and enter a valid transaction ID.',err:'That did not work. Send /start to the bot and try again.',auth:'Please open this from Telegram.'}
+};
+let lang='am', tab='all', books=[], methods=[], method='', state='load';
+const $ = id => document.getElementById(id), t = k => T[lang][k];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const color = id => `hsl(${[160,215,355,28,265][id%5]} 48% 30%)`;
+const price = b => b.price ? b.price+' ETB' : t('free');
+
+async function call(path, data={}) {
+  const r = await fetch('/api/'+path, {method:'POST', headers:{'Content-Type':'application/json','x-init-data':tw.initData}, body:JSON.stringify(data)});
+  const j = await r.json();
+  if (j.error) throw j.error;
+  return j;
+}
+async function load() {
+  try { ({books, methods} = await call('books')); state=''; }
+  catch(e) { state = e==='auth' ? 'auth' : 'err'; }
+  draw();
+}
+function draw() {
+  $('lang').textContent = lang==='am' ? 'English' : 'አማርኛ';
+  $('q').placeholder = t('search');
+  $('tabs').innerHTML = ['all','am','en','mine'].map(k=>`<button data-tab="${k}" class="${k===tab?'on':''}">${t(k)}</button>`).join('');
+  const q = $('q').value.toLowerCase();
+  const list = books.filter(b => (tab==='all' || (tab==='mine' ? b.owned : b.lang===tab)) && (b.title+' '+b.author).toLowerCase().includes(q));
+  $('grid').innerHTML = state ? `<p class="empty">${t(state)}</p>` : list.map(b=>`
+    <button class="book" data-book="${b.id}">
+      <div class="cover" style="background:${color(b.id)}"><b>${esc(b.title)}</b><span>${esc(b.author)}</span></div>
+      <div class="price">${b.owned?'✓ '+t('mine'):price(b)}</div>
+    </button>`).join('') || `<p class="empty">${t('empty')}</p>`;
+}
+function open_(b) {
+  method='';
+  const free = b.owned || !b.price;
+  $('sheet').innerHTML = `<h2>${esc(b.title)}</h2><p class="mute">${esc(b.author)}, ${price(b)}</p>` +
+    (free ? `<p><br></p><button class="main" id="go">${t('get')}</button>` :
+    `<p>${t('choose')}</p><div id="pay">${methods.map(m=>`<button data-m="${m.id}">${m.name}</button>`).join('')}</div>
+     <div id="info" hidden><p class="mute">${t('send')}</p><div class="acc"><span id="acc"></span><button id="copy">${t('copy')}</button></div></div>
+     <input id="tx" placeholder="${t('tx')}" autocomplete="off" autocapitalize="characters">
+     <button class="main" id="go">${t('check')}</button>`) +
+    `<p id="msg" role="status"></p><button id="close" style="width:100%">${t('close')}</button>`;
+  $('sheet').hidden = false;
+  $('close').onclick = () => $('sheet').hidden = true;
+  if (!free) {
+    $('pay').onclick = e => {
+      const m = methods.find(x=>x.id===e.target.dataset.m); if (!m) return;
+      method=m.id; $('acc').textContent=m.account; $('info').hidden=false;
+      [...$('pay').children].forEach(c=>c.classList.toggle('on',c===e.target));
+    };
+    $('copy').onclick = () => navigator.clipboard.writeText($('acc').textContent).then(()=>$('copy').textContent=t('copied'));
+  }
+  $('go').onclick = async () => {
+    const go=$('go'), msg=$('msg'); go.disabled=true; msg.textContent=t('wait');
+    try {
+      await call(free?'get':'buy', {bookId:b.id, method, txid:free?'':$('tx').value});
+      msg.textContent=t('ok'); if (b.price) b.owned=true; draw();
+    } catch(e) { msg.textContent = T[lang][e] || t('err'); go.disabled=false; }
+  };
+}
+$('lang').onclick = () => { lang = lang==='am'?'en':'am'; $('sheet').hidden=true; draw(); };
+$('q').oninput = draw;
+$('tabs').onclick = e => { if (e.target.dataset.tab) { tab=e.target.dataset.tab; draw(); } };
+$('grid').onclick = e => { const el=e.target.closest('[data-book]'); if (el) open_(books.find(b=>b.id==el.dataset.book)); };
+draw(); load();
+</script>
+</body>
+</html>
