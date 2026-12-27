@@ -26,7 +26,7 @@ small{color:var(--mute);display:block}
 <main id="app" hidden>
   <div class="sum"><div>ዛሬ<b id="today"></b></div><div>ጠቅላላ<b id="all"></b></div></div>
   <input id="q" type="search" placeholder="ፈልግ: Txn ID, መጽሐፍ, ተጠቃሚ">
-  <select id="m"><option value="">ሁሉም የክፍያ መንገዶች</option><option value="telebirr">Telebirr</option><option value="cbe">CBE</option><option value="ebirr">E-Birr</option><option value="cbebirr">CBE Birr</option><option value="mpesa">M-Pesa</option></select>
+  <select id="m"><option value="">ሁሉም የክፍያ መንገዶች</option><option value="telebirr">Telebirr</option><option value="cbe">CBE</option><option value="ebirr">E-Birr</option><option value="cbebirr">CBE Birr</option><option value="mpesa">M-Pesa</option><option value="wallet">Wallet</option></select>
   <button id="re">🔄 አድስ</button>
   <ul id="list"></ul>
 </main>
@@ -34,7 +34,7 @@ small{color:var(--mute);display:block}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let orders = [], key = sessionStorage.getItem('k') || '';
-const total = a => `${a.reduce((n,o)=>n+o.price,0)} ETB (${a.length})`;
+const total = all => { const a = all.filter(o => o.method!=='wallet'); return `${a.reduce((n,o)=>n+o.price,0)} ETB (${a.length})`; };
 function draw() {
   const q = $('q').value.toLowerCase(), m = $('m').value;
   $('all').textContent = total(orders);
