@@ -104,15 +104,15 @@ function parseClientTx(raw = '') {
   return null;
 }
 
-// ---- Connected to YOUR Verify Server (GET /api/verify + x-verify-token) ----
-async function verify({ parsedTx, method, amount, user, txnId }) {
+// ---- Connected to YOUR Verify Server (GET /api/verify + auto-recovery via /api/check) ----
+async function verify({ parsedTx, method, amount, user, txnId, recoverPrefix }) {
   const url = new URL(VERIFY_URL);
   if (parsedTx.isSms) url.searchParams.set('sms', parsedTx.sms);
   else url.searchParams.set('ref', parsedTx.ref);
 
   const label = user.username || [user.first_name, user.last_name].filter(Boolean).join(' ') || String(user.id);
   url.searchParams.set('amount', String(amount));
-  url.searchParams.set('bank', method); // 'cbe' or 'telebirr'
+  url.searchParams.set('bank', method);
   url.searchParams.set('username', label);
   url.searchParams.set('claimed_by', label);
   if (txnId) url.searchParams.set('txn_id', txnId);
@@ -141,7 +141,42 @@ async function verify({ parsedTx, method, amount, user, txnId }) {
     }
     return { ok: false, reason: 'notfound' };
   }
-  if (j.status === 'AlreadyUsed') return { ok: false, reason: 'used' };
+
+  // If Verify Server says AlreadyUsed, check if THIS user's store request claimed it but didn't credit locally yet
+  if (j.status === 'AlreadyUsed') {
+    try {
+      const checkUrl = new URL(VERIFY_URL.replace(/\/api\/verify.*$/, '/api/check'));
+      if (parsedTx.isSms) checkUrl.searchParams.set('sms', parsedTx.sms);
+      else checkUrl.searchParams.set('ref', parsedTx.ref);
+      checkUrl.searchParams.set('amount', String(amount));
+      const cr = await fetch(checkUrl.toString(), {
+        method: 'GET',
+        headers: { 'x-verify-token': VERIFY_TOKEN },
+        signal: AbortSignal.timeout(10000)
+      });
+      const cj = await cr.json().catch(() => ({}));
+      console.log('[VERIFY RECOVER CHECK]', parsedTx.key, JSON.stringify(cj));
+      if (
+        cr.ok &&
+        cj.status === 'Found' &&
+        cj.usage === 'Used' &&
+        typeof cj.claimed_txn_id === 'string' &&
+        cj.claimed_txn_id.startsWith(recoverPrefix) &&
+        Number(cj.amount) + 0.01 >= amount
+      ) {
+        return {
+          ok: true,
+          paid: Number(cj.amount),
+          refNo: String(cj.ref_no || parsedTx.key).toUpperCase(),
+          payer: cj.party || ''
+        };
+      }
+    } catch (e) {
+      console.error('recover check error:', e.message);
+    }
+    return { ok: false, reason: 'used' };
+  }
+
   if (j.status === 'Invalid_Transaction_Type') return { ok: false, reason: 'invalid' };
   return { ok: false, reason: 'notfound' };
 }
@@ -150,7 +185,7 @@ const isAdmin = u => String(u.id) === ADMIN_ID;
 const sendBook = (chat_id, b) =>
   tg('sendDocument', { chat_id, document: b.fileId, caption: b.title, protect_content: true });
 const owns = (uid, id) => db.orders.some(o => String(o.uid) === String(uid) && o.bookId === id);
-const busy = new Set();
+const txInflight = new Map();
 
 const PRICES = { textbook: 100, module: 70, worksheet: 40, exercise: 40, exam: 40, other: 60 };
 function classify(title) {
@@ -325,7 +360,7 @@ async function api(path, data, user) {
   const parsedTx = parseClientTx(data.txid);
   const validMethod = METHODS.some(m => m.id === data.method);
   const isSeedUid = (id) => Number(id) >= 9000000000;
-  const isTxUsedByRealUser = (txKey) => busy.has(txKey) || [...db.orders, ...db.deposits]
+  const isTxUsedByRealUser = (txKey) => [...db.orders, ...db.deposits]
     .some(o => !isSeedUid(o.uid) && o.txid && String(o.txid).toUpperCase() === String(txKey).toUpperCase());
   const stripSeedDeposit = (txKey) => {
     const upper = String(txKey).toUpperCase();
@@ -343,15 +378,19 @@ async function api(path, data, user) {
     console.log('[FUND REQ]', uidKey, data.method, amount, data.txid);
     if (!validMethod || !parsedTx || !(amount >= 10)) return { error: 'invalid' };
     if (isTxUsedByRealUser(parsedTx.key)) return { error: 'used' };
-    busy.add(parsedTx.key);
-    try {
+
+    const lockKey = `fund:${uidKey}:${parsedTx.key}`;
+    if (txInflight.has(lockKey)) return txInflight.get(lockKey);
+
+    const job = (async () => {
+      const prefix = `DEP-${uid}-`;
       const res = await verify({
         parsedTx, method: data.method, amount, user,
-        txnId: `DEP-${uid}-${Date.now().toString(36).toUpperCase()}`
+        txnId: `${prefix}${Date.now().toString(36).toUpperCase()}`,
+        recoverPrefix: prefix
       });
       if (!res.ok) return { error: res.reason };
 
-      // If a synthetic seed record held this refNo, remove the seed record so real user gets full credit
       stripSeedDeposit(res.refNo);
       if (isTxUsedByRealUser(res.refNo)) return { error: 'used' };
 
@@ -367,7 +406,11 @@ async function api(path, data, user) {
         tg('sendMessage', { chat_id: ADMIN_ID, text: `⚠️ Fund DB save failed: ${uid} +${added} ETB (${res.refNo})` }).catch(() => {});
       });
       return { ok: true, added, balance: getBal() };
-    } finally { busy.delete(parsedTx.key); }
+    })();
+
+    txInflight.set(lockKey, job);
+    try { return await job; }
+    finally { txInflight.delete(lockKey); }
   }
 
   if (path === '/api/buy') {
@@ -385,11 +428,16 @@ async function api(path, data, user) {
       } else {
         if (!validMethod || !parsedTx) return { error: 'invalid' };
         if (isTxUsedByRealUser(parsedTx.key)) return { error: 'used' };
-        busy.add(parsedTx.key);
-        try {
+
+        const lockKey = `buy:${uidKey}:${parsedTx.key}`;
+        if (txInflight.has(lockKey)) return txInflight.get(lockKey);
+
+        const job = (async () => {
+          const prefix = `BOOK-${book.id}-${uid}-`;
           const res = await verify({
             parsedTx, method: data.method, amount: book.price, user,
-            txnId: `BOOK-${book.id}-${uid}-${Date.now().toString(36).toUpperCase()}`
+            txnId: `${prefix}${Date.now().toString(36).toUpperCase()}`,
+            recoverPrefix: prefix
           });
           if (!res.ok) return { error: res.reason };
           stripSeedDeposit(res.refNo);
@@ -397,7 +445,13 @@ async function api(path, data, user) {
 
           db.orders.push(order(data.method, res.refNo));
           await save().catch(() => tg('sendMessage', { chat_id: ADMIN_ID, text: `⚠️ Order not saved: ${uid} book ${book.id} ${res.refNo}` }).catch(() => {}));
-        } finally { busy.delete(parsedTx.key); }
+          await sendBook(uid, book).catch(e => console.error(e.message));
+          return { ok: true, balance: getBal() };
+        })();
+
+        txInflight.set(lockKey, job);
+        try { return await job; }
+        finally { txInflight.delete(lockKey); }
       }
     }
     await sendBook(uid, book).catch(e => console.error(e.message));
