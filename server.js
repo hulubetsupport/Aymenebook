@@ -142,7 +142,6 @@ async function verify({ parsedTx, method, amount, user, txnId, recoverPrefix }) 
     return { ok: false, reason: 'notfound' };
   }
 
-  // If Verify Server says AlreadyUsed, check if THIS user's store request claimed it but didn't credit locally yet
   if (j.status === 'AlreadyUsed') {
     try {
       const checkUrl = new URL(VERIFY_URL.replace(/\/api\/verify.*$/, '/api/check'));
@@ -520,6 +519,12 @@ async function onMessage(m) {
 function handler(req, res) {
   const send = (code, body, type = 'application/json') => { res.writeHead(code, { 'Content-Type': type }); res.end(body); };
   const cleanUrl = req.url.split('?')[0];
+
+  // Lightweight keep-alive & health endpoint (no DB/disk hit)
+  if (req.method === 'GET' && (cleanUrl === '/ping' || cleanUrl === '/health')) {
+    return send(200, JSON.stringify({ ok: true, status: 'awake', uptime: Math.round(process.uptime()) }));
+  }
+
   const pic = req.method === 'GET' && cleanUrl.match(/^\/cover\/(\d+)/);
   if (pic) return void (async () => {
     try {
@@ -569,8 +574,39 @@ function handler(req, res) {
   });
 }
 
+// ---- Keep-Alive Pinger (keeps Store & Verify Server awake every 9 minutes) ----
+function startKeepAlive() {
+  const selfPingUrl = PUBLIC_URL.replace(/\/+$/, '') + '/ping';
+  let verifyPingUrl = null;
+  try { verifyPingUrl = new URL(VERIFY_URL).origin + '/'; } catch (_) {}
+
+  const pingAll = async () => {
+    try {
+      const r1 = await fetch(selfPingUrl, { signal: AbortSignal.timeout(10000) });
+      console.log('[KEEP-ALIVE] store:', r1.status);
+    } catch (e) {
+      console.warn('[KEEP-ALIVE] store ping warn:', e.message);
+    }
+    if (verifyPingUrl) {
+      try {
+        const r2 = await fetch(verifyPingUrl, { signal: AbortSignal.timeout(10000) });
+        console.log('[KEEP-ALIVE] verify:', r2.status);
+      } catch (e) {
+        console.warn('[KEEP-ALIVE] verify ping warn:', e.message);
+      }
+    }
+  };
+
+  setTimeout(pingAll, 30000);
+  setInterval(pingAll, 9 * 60 * 1000); // every 9 minutes
+}
+
 load().then(async () => {
-  http.createServer(handler).listen(PORT);
+  const server = http.createServer(handler);
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
+  server.listen(PORT);
   await tg('setWebhook', { url: PUBLIC_URL + '/webhook', secret_token: SECRET });
-  console.log('Store running');
+  startKeepAlive();
+  console.log('Store running with Keep-Alive');
 }).catch(e => { console.error(e.message); process.exit(1); });
